@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>כמה החזר מס מגיע לי? (טיוטה)</title>
+<style>
+  :root { --ink:#1d2433; --muted:#5b6476; --line:#dfe3ea; --accent:#1f6feb; --ok:#137333; --warn:#9a6700; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, "Segoe UI", Arial, sans-serif; color:var(--ink); background:#f6f7f9; line-height:1.5; }
+  main { max-width: 560px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 1.5rem; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 20px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:16px; }
+  label { display:block; font-weight:600; margin:12px 0 4px; }
+  .hint { font-weight:400; color:var(--muted); font-size:.85rem; }
+  input, select { width:100%; padding:10px; border:1px solid var(--line); border-radius:8px; font-size:1rem; }
+  .row { display:flex; gap:12px; } .row > div { flex:1; }
+  .check { display:flex; gap:8px; align-items:center; margin-top:12px; font-weight:400; }
+  .check input { width:auto; }
+  button { margin-top:16px; width:100%; padding:12px; border:0; border-radius:8px; background:var(--accent); color:#fff; font-size:1rem; font-weight:600; cursor:pointer; }
+  #soldier { display:none; }
+  .big { font-size:2rem; font-weight:700; margin:4px 0; }
+  .ok { color:var(--ok); } .warn { color:var(--warn); }
+  table { width:100%; border-collapse:collapse; font-size:.95rem; }
+  td { padding:6px 0; border-bottom:1px solid var(--line); } td:last-child { text-align:left; }
+  ul.w { color:var(--muted); font-size:.85rem; padding-inline-start:18px; }
+  .draft { background:#fff4ce; border:1px solid #f0d58a; padding:8px 12px; border-radius:8px; font-size:.85rem; margin-bottom:16px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="draft">טיוטת מחקר. לא פורסם. הערכה בלבד, לא ייעוץ מס. הנתונים לא יוצאים מהדפדפן.</div>
+  <h1>כמה החזר מס מגיע לי?</h1>
+  <p class="sub">לצעירים שעבדו חלק מהשנה. לוקח דקה. צריך את טופס 106 מכל מעסיק.</p>
+
+  <form id="f" class="card">
+    <div class="row">
+      <div>
+        <label for="year">שנת מס</label>
+        <select id="year"><option>2025</option><option>2024</option><option>2026</option></select>
+      </div>
+      <div>
+        <label for="gender">מין</label>
+        <select id="gender"><option value="m">גבר</option><option value="f">אישה</option></select>
+      </div>
+    </div>
+    <label for="income">הכנסה חייבת במס בשנה <span class="hint">(סכום מכל טופסי 106; לרוב שדה 158)</span></label>
+    <input id="income" type="number" min="0" inputmode="numeric" placeholder="למשל 45000" required>
+    <label for="withheld">מס הכנסה שנוכה בשנה <span class="hint">(סכום מכל טופסי 106; לרוב שדה 042)</span></label>
+    <input id="withheld" type="number" min="0" inputmode="numeric" placeholder="למשל 3200" required>
+
+    <label class="check"><input type="checkbox" id="teen"> הייתי בגיל 16–18 בשנה הזו</label>
+    <label class="check"><input type="checkbox" id="isSoldier"> השתחררתי משירות צבאי או לאומי ב-3 השנים שלפני כן או במהלכה</label>
+    <div id="soldier">
+      <div class="row">
+        <div><label for="dy">שנת שחרור</label><input id="dy" type="number" min="2015" max="2030" placeholder="2024"></div>
+        <div><label for="dm">חודש שחרור</label><input id="dm" type="number" min="1" max="12" placeholder="8"></div>
+      </div>
+      <div class="row">
+        <div><label for="sm">חודשי שירות</label><input id="sm" type="number" min="0" max="60" placeholder="32"></div>
+        <div><label for="nat">סוג שירות</label><select id="nat"><option value="">צבאי</option><option value="1">לאומי/אזרחי</option></select></div>
+      </div>
+    </div>
+    <button type="submit">חשב</button>
+  </form>
+
+  <section id="out" class="card" hidden></section>
+</main>
+<script type="module">
+  import { estimateRefund } from './refund.js';
+  const $ = id => document.getElementById(id);
+  const fmt = n => n.toLocaleString('he-IL', { maximumFractionDigits: 0 }) + ' ₪';
+  $('isSoldier').addEventListener('change', e => { $('soldier').style.display = e.target.checked ? 'block' : 'none'; });
+  $('f').addEventListener('submit', e => {
+    e.preventDefault();
+    const p = {
+      year: Number($('year').value), gender: $('gender').value,
+      taxableIncome: Number($('income').value), taxWithheld: Number($('withheld').value),
+      teen16to18: $('teen').checked,
+      soldier: $('isSoldier').checked ? {
+        dischargeYear: Number($('dy').value), dischargeMonth: Number($('dm').value) || 1,
+        serviceMonths: Number($('sm').value), national: !!$('nat').value } : null,
+    };
+    let r;
+    try { r = estimateRefund(p); } catch (err) { $('out').hidden = false; $('out').textContent = err.message; return; }
+    const head = r.refund > 0
+      ? `<div>הערכה: מגיע לך בערך</div><div class="big ok">${fmt(r.refund)}</div>`
+      : r.owes > 0
+        ? `<div class="big warn">לא נראה שמגיע החזר</div><div>לפי ההערכה נוכה פחות מדי מס (${fmt(r.owes)}). לא כדאי להגיש בלי לבדוק עם איש מקצוע.</div>`
+        : `<div class="big">אין החזר</div>`;
+    const rows = r.creditPoints.parts.map(x => `<tr><td>${x.label}</td><td>${x.points} נק'</td></tr>`).join('');
+    $('out').innerHTML = `${head}
+      <table>
+        <tr><td>הכנסה חייבת</td><td>${fmt(r.income)}</td></tr>
+        <tr><td>מס לפי מדרגות</td><td>${fmt(r.grossTax)}</td></tr>
+        ${rows}
+        <tr><td>שווי נקודות הזיכוי</td><td>−${fmt(r.creditValue)}</td></tr>
+        <tr><td>מס שהיה צריך לשלם</td><td>${fmt(r.taxDue)}</td></tr>
+        <tr><td>מס שנוכה בפועל</td><td>${fmt(r.withheld)}</td></tr>
+      </table>
+      <ul class="w">${r.warnings.map(w => `<li>${w}</li>`).join('')}</ul>
+      ${r.worthFiling ? '<p><b>הצעד הבא:</b> לאמת בסימולטור החינמי של רשות המסים ולהגיש טופס 135 בעצמך באתר הרשות (חינם).</p>' : ''}`;
+    $('out').hidden = false;
+  });
+</script>
+</body>
+</html>
