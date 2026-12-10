@@ -34,3 +34,8 @@ python3 -m pytest -q tests                        # 21 בדיקות
 
 ## נתוני הדוגמה
 5 חשבוניות **מומצאות** (שמות ומספרים לא אמיתיים): תקינה, חסרת מספר, "לקוח מזדמן", מתחת לסף, ומספר בפורמט שגוי.
+
+## עובדות API שנמצאו בריצה 3 (חלקי)
+- שירות האימות של מספר הקצאה הוא **שירות אינטרנט חינמי** לעוסקים ולמי שהם הרשו (כניסה ב-secapp.taxes.gov.il). בדף השירות אין API. https://www.gov.il/he/service/verify-vendor-invoice-information
+- ה-API של הרשות לבתי תוכנה עובד עם OAuth2 "User Restricted". יש סביבת ניסוי (`ita-api.taxes.gov.il/shaam/tsandbox/...`) וסביבת ייצור (`openapi.taxes.gov.il/shaam/production/...`). מקור: מפרט API התרומות (12.2025), לא מפרט ההקצאה. https://www.gov.il/BlobFolder/generalpage/hor-software-other/he/IncomeTax_IncomeTaxSoftwareHousesInfo_software-houses-181225-1.pdf
+- מדריך ה-OAuth עצמו (secapp.taxes.gov.il/openapiuserguide/openapiuserguide.pdf) עדיין לא נקרא.
