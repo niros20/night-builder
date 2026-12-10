@@ -20,8 +20,31 @@ from pathlib import Path
 THRESHOLD_BEFORE_VAT = 5000.0
 VAT_RATE = 0.18
 PLACEHOLDER_CUSTOMER_ID = "999999998"  # "casual customer" ID: invoice is not deductible
-# Assumption to verify against the Tax Authority spec: a number has at least 9 digits.
-MIN_ALLOCATION_DIGITS = 9
+# Per the Tax Authority spec: the full number is long (25-26 digits in official
+# examples, field up to 30 chars); the "short" number is its 9 right-most digits,
+# and printing only those 9 is allowed. No check digit is documented.
+SHORT_LEN = 9
+FULL_LEN_RANGE = range(20, 31)
+
+
+def short_allocation(number: str) -> str:
+    """Last 9 digits: the part used in VAT reports and for comparisons."""
+    return number[-SHORT_LEN:]
+
+
+def valid_allocation_format(number: str) -> bool:
+    return number.isdigit() and (len(number) == SHORT_LEN or len(number) in FULL_LEN_RANGE)
+
+
+def valid_israeli_id(number: str) -> bool:
+    """9-digit Israeli ID / company (ח.פ.) / dealer number check digit (Luhn)."""
+    if not number.isdigit() or len(number) > 9:
+        return False
+    total = 0
+    for i, ch in enumerate(number.zfill(9)):
+        d = int(ch) * (1 if i % 2 == 0 else 2)
+        total += d - 9 if d > 9 else d
+    return total % 10 == 0
 
 
 @dataclass
@@ -83,8 +106,10 @@ def check(inv: Invoice) -> Result:
         problems.append("החשבונית הוצאה ל'לקוח מזדמן' (999999998) — לא ניתנת לקיזוז")
     if not inv.allocation:
         problems.append("חסר מספר הקצאה")
-    elif not (inv.allocation.isdigit() and len(inv.allocation) >= MIN_ALLOCATION_DIGITS):
+    elif not valid_allocation_format(inv.allocation):
         problems.append(f"מספר הקצאה בפורמט חשוד: {inv.allocation}")
+    if inv.supplier_id and not valid_israeli_id(inv.supplier_id):
+        problems.append(f"ספרת ביקורת שגויה במספר העוסק של הספק: {inv.supplier_id}")
     if inv.before_vat_estimated:
         problems.append("הסכום לפני מע\"מ חושב מתוך הסה\"כ — לוודא")
 

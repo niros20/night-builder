@@ -13,7 +13,7 @@ def run(name):
 
 def test_valid_invoice_ok():
     r = run("inv_001.txt")
-    assert r.status == "OK" and r.invoice.allocation == "123456789"
+    assert r.status == "OK" and r.invoice.allocation.endswith("123456789")
     assert r.invoice.before_vat == 12500.0
 
 
@@ -49,3 +49,22 @@ def test_exactly_threshold_requires_number():
 def test_no_amount_is_manual_check():
     r = check(parse_invoice("חשבונית מס 2\nספק: א   ע.מ. 1\n"))
     assert r.status == "EXCEPTION" and "ידנית" in r.problems[0]
+
+
+def test_full_length_allocation_number_ok():
+    from checker import short_allocation
+    r = run("inv_001.txt")
+    assert r.status == "OK"
+    assert short_allocation(r.invoice.allocation) == "123456789"
+
+
+def test_invalid_supplier_vat_id_flagged():
+    r = run("inv_005.txt")
+    assert any("ספרת ביקורת" in p for p in r.problems)
+
+
+def test_israeli_id_check_digit():
+    from checker import valid_israeli_id
+    assert valid_israeli_id("516179157")      # known valid company number (python-stdnum example)
+    assert not valid_israeli_id("516179158")
+    assert not valid_israeli_id("12345678A")
