@@ -8,6 +8,7 @@ message for each supplier that must reissue an invoice.
 
 Usage:
     python3 checker.py samples/ report.xlsx
+    python3 checker.py samples/pdf/visual report.xlsx   # PDFs too
 """
 from __future__ import annotations
 
@@ -156,11 +157,19 @@ def write_report(results: list[Result], out: Path) -> None:
     wb.save(out)
 
 
+def read_any(path: Path) -> str:
+    """Text files as-is; digital PDFs via pdf_reader (fixes visual-order Hebrew)."""
+    if path.suffix.lower() == ".pdf":
+        from pdf_reader import extract_text
+        return extract_text(path)
+    return path.read_text(encoding="utf-8")
+
+
 def main(argv: list[str]) -> int:
     folder = Path(argv[1] if len(argv) > 1 else "samples")
     out = Path(argv[2] if len(argv) > 2 else "report.xlsx")
-    results = [check(parse_invoice(p.read_text(encoding="utf-8"), p.name))
-               for p in sorted(folder.glob("*.txt"))]
+    results = [check(parse_invoice(read_any(p), p.name))
+               for p in sorted(folder.iterdir()) if p.suffix.lower() in (".txt", ".pdf")]
     write_report(results, out)
     n_exc = sum(r.status == "EXCEPTION" for r in results)
     print(f"{len(results)} חשבוניות נבדקו, {n_exc} חריגים. דוח: {out}")
