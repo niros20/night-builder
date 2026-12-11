@@ -96,6 +96,11 @@
         endYear: Number($('de').value), studyYears: Number($('ds').value) || 3, deferred: $('ddef').checked } : null,
       donations: Number($('don').value) || 0,
     };
+    if (!(p.taxWithheld > 0)) {
+      $('out').hidden = false;
+      $('out').innerHTML = '<div class="big">לא נוכה מס, אז אין מה להחזיר</div><p>החזר מס מחזיר רק מס שכבר נוכה (שדה 042 בטופס 106). אם עבדת אצל כמה מעסיקים, תסכם את 042 מכל הטפסים. <a href="payslip.html">אולי כדאי לבדוק את התלוש?</a></p>';
+      return;
+    }
     let r;
     try { r = estimateRefund(p); } catch (err) { $('out').hidden = false; $('out').textContent = err.message; return; }
     const head = r.refund > 0

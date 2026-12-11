@@ -14,6 +14,30 @@ export const MIN_HOURLY_2026 = {
   adult: 35.40,
 };
 const VALID_FROM = '2026-04';
+// Travel: up to 22.60/day in 2026, per day actually worked, on top of wage
+// (Kol Zchut "החזר הוצאות נסיעה", Bizportal 2026). Effective date not found.
+export const TRAVEL_DAILY_CAP_2026 = 22.60;
+
+// travel = { workDays, paid, farePerDay?, inWage?, signedBeforeStart? }
+export function checkTravel(travel, baseBelowMin) {
+  const issues = [], notes = [];
+  if (!travel || !(Number(travel.workDays) > 0)) return { issues, notes, expected: null };
+  const days = Number(travel.workDays);
+  if (travel.inWage) {
+    if (!travel.signedBeforeStart) issues.push({ code: 'travel_in_wage_unsigned', text: 'נסיעות "כלולות בשכר" מותר רק אם חתמת על זה לפני שהתחלת לעבוד.' });
+    if (baseBelowMin) issues.push({ code: 'travel_in_wage_below_min', text: 'נסיעות "כלולות בשכר" מותר רק אם השכר בלי הנסיעות לא נמוך מהמינימום. אצלך הוא נמוך.' });
+    return { issues, notes, expected: null };
+  }
+  const fare = Number(travel.farePerDay) > 0 ? Math.min(Number(travel.farePerDay), TRAVEL_DAILY_CAP_2026) : null;
+  const expected = fare !== null ? round2(fare * days) : null;
+  const paid = Number(travel.paid) || 0;
+  if (paid === 0) {
+    issues.push({ code: 'travel_missing', text: `לא קיבלת נסיעות. מגיע עד ${TRAVEL_DAILY_CAP_2026} ₪ לכל יום שהגעת לעבודה${expected !== null ? ` (אצלך בערך ${expected} ₪)` : ''}, אלא אם אתה גר פחות מ-500 מטר מהעבודה או שיש הסעה.` });
+  } else if (expected !== null && paid + 0.5 < expected) {
+    notes.push(`קיבלת ${paid} ₪ נסיעות, לפי מחיר הנסיעה שלך מגיע בערך ${expected} ₪. אם המעסיק משלם חופשי חודשי זול יותר, זה מותר.`);
+  }
+  return { issues, notes, expected };
+}
 
 export function minHourlyFor(age, { apprentice = false } = {}) {
   if (age >= 18) return MIN_HOURLY_2026.adult;
@@ -23,7 +47,7 @@ export function minHourlyFor(age, { apprentice = false } = {}) {
   return MIN_HOURLY_2026.under16;
 }
 
-// slip = { month: 'YYYY-MM', age, hours, basePay, apprentice?, maxDayHours?, maxWeekHours? }
+// slip = { month: 'YYYY-MM', age, hours, basePay, apprentice?, maxDayHours?, maxWeekHours?, travel? }
 // basePay: wage for those hours, without travel, overtime or bonuses
 // (those are paid on top of the minimum, never instead of it).
 export function checkPayslip(slip) {
@@ -44,8 +68,10 @@ export function checkPayslip(slip) {
     if (Number(slip.maxWeekHours) > 40) issues.push({ code: 'week_hours', text: 'עבדת יותר מ-40 שעות בשבוע. לבני נוער זה אסור.' });
     notes.push('מתחת לגיל 18 אסור לנכות מהשכר ביטוח לאומי ודמי בריאות.');
   }
+  const tr = checkTravel(slip.travel, hours > 0 && actual + 0.005 < min);
+  issues.push(...tr.issues); notes.push(...tr.notes);
   notes.push('נסיעות, שעות נוספות ותוספות משולמים בנוסף לשכר המינימום, לא במקומו.');
-  return { minHourly: min, actualHourly: actual, shortfall, issues, notes };
+  return { minHourly: min, actualHourly: actual, shortfall, travelExpected: tr.expected, issues, notes };
 }
 
 function round2(x) { return Math.round(x * 100) / 100; }
