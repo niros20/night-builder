@@ -10,10 +10,17 @@ const BRACKETS = {
   2025: [[84120, .10], [120720, .14], [193800, .20], [269280, .31], [560280, .35], [721560, .47], [Infinity, .50]],
   2026: [[84120, .10], [120720, .14], [228000, .20], [301200, .31], [560280, .35], [721560, .47], [Infinity, .50]],
 };
-// Value of one credit point per year. 2025-2026: 242/month (frozen).
-// 2024 not verified; assumed equal.
+// Value of one credit point per year. 2,904 (242/month) in 2024-2026.
+// 2024 brackets and point value verified in run 4 against the Tax Authority's
+// 2024 annual deductions booklet (gov.il). Above 721,560 the 2024 booklet has
+// 47% + 3% surtax (sec. 121B), which equals the 50% band used here.
 const POINT_VALUE = { 2024: 2904, 2025: 2904, 2026: 2904 };
-const VERIFIED_YEARS = [2025, 2026];
+const VERIFIED_YEARS = [2024, 2025, 2026];
+// Section 46 donations: 35% credit on total donations above the yearly minimum,
+// up to 30% of taxable income (Kol Zchut, updated 2.12.2026; 2024 booklet).
+const DONATION_MIN = { 2024: 207, 2025: 207, 2026: 207 };
+const DONATION_RATE = 0.35;
+const DONATION_CAP_SHARE = 0.30;
 
 export function bracketTax(income, year) {
   const brackets = BRACKETS[year];
@@ -41,19 +48,45 @@ export function soldierPointsForYear({ dischargeYear, dischargeMonth, serviceMon
   return round2(points * months / 12);
 }
 
+// Bachelor's degree (Kol Zchut, updated 24.11.2026; 2024 booklet sec. 3.1):
+// - finished 2023 or later: 1 point per year, starting the tax year after the
+//   degree ended, for as many years as the studies lasted, at most 3.
+// - finished 2014-2022: 1 point for one year only: the year after finishing,
+//   or (by choice) the year after that. `deferred: true` picks the later year.
+// Internship professions may start later; not modelled.
+export function degreePointsForYear(degree, year) {
+  if (!degree || !degree.endYear) return 0;
+  const { endYear, studyYears = 3, deferred = false } = degree;
+  if (endYear >= 2023) {
+    const n = Math.min(3, Math.max(1, Math.round(studyYears)));
+    return year > endYear && year <= endYear + n ? 1 : 0;
+  }
+  if (endYear >= 2014) return year === endYear + (deferred ? 2 : 1) ? 1 : 0;
+  return 0;
+}
+
+export function donationCredit(donations, income, year) {
+  const d = Math.max(0, Number(donations) || 0);
+  if (d <= (DONATION_MIN[year] ?? 207)) return 0;
+  return round2(Math.min(d, income * DONATION_CAP_SHARE) * DONATION_RATE);
+}
+
 export function creditPoints(p, year) {
   const parts = [{ label: 'תושב/ת ישראל', points: 2.25 }];
   if (p.gender === 'f') parts.push({ label: 'אישה', points: 0.5 });
-  // Bizportal lists 1 point for a teen in the year they turn 16 until 18.
-  // Secondary source only: flagged in the output.
-  if (p.teen16to18) parts.push({ label: 'נער/ה בגיל 16–18 (לאמת)', points: 1, unverified: true });
+  // Working teens aged 16-18: 1 point (Kol Zchut "נקודות זיכוי לנוער עובד" and
+  // "ניכוי מס משכר של בני נוער", 2026). Exact boundary years not stated there.
+  if (p.teen16to18) parts.push({ label: 'נער/ה עובד/ת בגיל 16–18', points: 1 });
   const sp = p.soldier ? soldierPointsForYear({ ...p.soldier, gender: p.gender }, year) : 0;
   if (sp > 0) parts.push({ label: 'חייל/ת משוחרר/ת', points: sp });
+  const dp = degreePointsForYear(p.degree, year);
+  if (dp > 0) parts.push({ label: 'תואר ראשון', points: dp });
   const total = round2(parts.reduce((s, x) => s + x.points, 0));
   return { parts, total };
 }
 
-// p = { year, gender: 'm'|'f', taxableIncome, taxWithheld, teen16to18?, soldier? }
+// p = { year, gender: 'm'|'f', taxableIncome, taxWithheld, teen16to18?, soldier?,
+//       degree?: { endYear, studyYears, deferred }, donations? }
 // taxableIncome / taxWithheld: annual totals summed over all Form 106s of that year.
 export function estimateRefund(p) {
   const year = Number(p.year);
@@ -62,14 +95,18 @@ export function estimateRefund(p) {
   const gross = bracketTax(income, year);
   const cp = creditPoints(p, year);
   const credit = round2(cp.total * POINT_VALUE[year]);
-  const taxDue = round2(Math.max(0, gross - credit)); // credits cannot go below zero
+  const donation = donationCredit(p.donations, income, year);
+  const taxDue = round2(Math.max(0, gross - credit - donation)); // credits cannot go below zero
   const refund = round2(withheld - taxDue);
   const warnings = [];
   if (!VERIFIED_YEARS.includes(year)) warnings.push(`נתוני ${year} לא אומתו מול מקור (הנחה: זהים ל-2025).`);
-  if (cp.parts.some(x => x.unverified)) warnings.push('נקודת הזיכוי לגיל 16–18 מבוססת על מקור משני. לאמת.');
-  warnings.push('הערכה בלבד. לא כוללת זיכויים נוספים (תואר, פנסיה, תרומות, ילדים, יישוב מזכה). לאמת בסימולטור של רשות המסים לפני הגשה.');
+  if (p.degree && p.degree.endYear && p.degree.endYear < 2014) warnings.push('תואר שהסתיים לפני 2014: הכללים שונים ולא חושבו.');
+  if (Number(p.donations) > 0 && donation === 0) warnings.push(`תרומות עד ${DONATION_MIN[year]} ₪ בשנה לא מזכות.`);
+  if (Number(p.donations) > 0) warnings.push('תרומה מזכה רק למוסד עם אישור לפי סעיף 46, ורק עם קבלה.');
+  warnings.push('הערכה בלבד. לא כוללת זיכויים נוספים (הפקדה עצמאית לפנסיה, ילדים, יישוב מזכה, עולה חדש). לאמת בסימולטור של רשות המסים לפני הגשה.');
   return {
-    year, income, withheld, grossTax: gross, creditPoints: cp, creditValue: credit, taxDue,
+    year, income, withheld, grossTax: gross, creditPoints: cp, creditValue: credit,
+    donationCredit: donation, taxDue,
     refund: refund > 0 ? refund : 0,
     owes: refund < 0 ? -refund : 0,
     worthFiling: refund >= 100,

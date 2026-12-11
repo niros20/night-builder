@@ -19,7 +19,7 @@
   .check { display:flex; gap:8px; align-items:center; margin-top:12px; font-weight:400; }
   .check input { width:auto; }
   button { margin-top:16px; width:100%; padding:12px; border:0; border-radius:8px; background:var(--accent); color:#fff; font-size:1rem; font-weight:600; cursor:pointer; }
-  #soldier { display:none; }
+  #soldier, #degree { display:none; }
   .big { font-size:2rem; font-weight:700; margin:4px 0; }
   .ok { color:var(--ok); } .warn { color:var(--warn); }
   table { width:100%; border-collapse:collapse; font-size:.95rem; }
@@ -62,6 +62,16 @@
         <div><label for="nat">סוג שירות</label><select id="nat"><option value="">צבאי</option><option value="1">לאומי/אזרחי</option></select></div>
       </div>
     </div>
+    <label class="check"><input type="checkbox" id="hasDegree"> סיימתי תואר ראשון</label>
+    <div id="degree">
+      <div class="row">
+        <div><label for="de">שנת סיום התואר</label><input id="de" type="number" min="2014" max="2030" placeholder="2024"></div>
+        <div><label for="ds">שנות לימוד</label><input id="ds" type="number" min="1" max="6" placeholder="3"></div>
+      </div>
+      <label class="check"><input type="checkbox" id="ddef"> (סיום 2014–2022) בחרתי לדחות את הנקודה בשנה</label>
+    </div>
+    <label for="don">תרומות למוסד מוכר (סעיף 46) בשנה <span class="hint">(רק עם קבלה. אפשר להשאיר ריק)</span></label>
+    <input id="don" type="number" min="0" inputmode="numeric" placeholder="0">
     <button type="submit">חשב</button>
   </form>
 
@@ -72,6 +82,7 @@
   const $ = id => document.getElementById(id);
   const fmt = n => n.toLocaleString('he-IL', { maximumFractionDigits: 0 }) + ' ₪';
   $('isSoldier').addEventListener('change', e => { $('soldier').style.display = e.target.checked ? 'block' : 'none'; });
+  $('hasDegree').addEventListener('change', e => { $('degree').style.display = e.target.checked ? 'block' : 'none'; });
   $('f').addEventListener('submit', e => {
     e.preventDefault();
     const p = {
@@ -81,6 +92,9 @@
       soldier: $('isSoldier').checked ? {
         dischargeYear: Number($('dy').value), dischargeMonth: Number($('dm').value) || 1,
         serviceMonths: Number($('sm').value), national: !!$('nat').value } : null,
+      degree: $('hasDegree').checked ? {
+        endYear: Number($('de').value), studyYears: Number($('ds').value) || 3, deferred: $('ddef').checked } : null,
+      donations: Number($('don').value) || 0,
     };
     let r;
     try { r = estimateRefund(p); } catch (err) { $('out').hidden = false; $('out').textContent = err.message; return; }
@@ -96,6 +110,7 @@
         <tr><td>מס לפי מדרגות</td><td>${fmt(r.grossTax)}</td></tr>
         ${rows}
         <tr><td>שווי נקודות הזיכוי</td><td>−${fmt(r.creditValue)}</td></tr>
+        ${r.donationCredit ? `<tr><td>זיכוי תרומות (35%)</td><td>−${fmt(r.donationCredit)}</td></tr>` : ''}
         <tr><td>מס שהיה צריך לשלם</td><td>${fmt(r.taxDue)}</td></tr>
         <tr><td>מס שנוכה בפועל</td><td>${fmt(r.withheld)}</td></tr>
       </table>
