@@ -68,3 +68,9 @@
 - https://www.gov.il/he/service/request-assignment-number-for-tax-invoice
 - https://docs.sovos.com/indirect-tax/indirect-tax-products/einvoicing/compliance-network/country-setup-guides/israel
 - https://www.kolzchut.org.il/he/מס_ערך_מוסף_(מע"מ)
+
+## עדכון ריצה 4 (11.12.2026)
+- **לרשות המסים יש שירות חינמי לקונה:** "אימות פרטי חשבונית הספק על סמך מספר הקצאה". פתוח לעוסקים מורשים ולמי שקיבל מהם הרשאה, דורש כניסה למערכת, **חשבונית אחת בכל פעם**, בלי אפשרות לרשימה ובלי API שמוזכר בדף [S, gov.il, עודכן 12.5.2025]. [E] זה מחזק את הפער של רעיון 5: הבדיקה קיימת אבל ידנית, אחת-אחת. מצד שני זה אומר שכל משרד כבר יכול לבדוק בחינם, ולכן הערך שלנו הוא רק **כמות ומעקב**.
+- אתר LookupTax (מקור משני, לא אומת) טוען שיש גם API לקונה, ושבחוק הנוכחי אין ירידה נוספת של הסף ב-2027 (5,000 ₪ נשאר).
+- מדריך ה-OAuth (secapp.taxes.gov.il/openapiuserguide/openapiuserguide.pdf) **לא נקרא שוב**: הגישה נחסמה. מסמך ה-API של "תרומות ישראל" (12.2025) נקרא ונותן את מבנה הכתובות: ניסוי `https://ita-api.taxes.gov.il/shaam/tsandbox/...`, ייצור `https://openapi.taxes.gov.il/shaam/production/...`, ו-OAuth2 מסוג "User Restricted". טלפון תמיכה בהזדהות: ‎*4954; תמיכה טכנית: APISupport@taxes.gov.il. [E] סביר שהמבנה זהה לשירותי החשבוניות.
+- מקורות: https://www.gov.il/he/service/verify-vendor-invoice-information ; https://lookuptax.com/docs/einvoicing/israel-invoices-allocation-number-einvoicing-israel ; https://www.gov.il/BlobFolder/generalpage/hor-software-other/he/IncomeTax_IncomeTaxSoftwareHousesInfo_software-houses-181225-1.pdf
