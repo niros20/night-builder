@@ -36,7 +36,11 @@
   <form id="f" class="card">
     <div class="row">
       <div><label for="month">חודש התלוש</label><input id="month" type="month" value="2026-08" required></div>
-      <div><label for="age">הגיל שלך באותו חודש</label><input id="age" type="number" min="14" max="80" placeholder="17" required></div>
+      <div><label for="bdate">תאריך לידה</label><input id="bdate" type="date" required></div>
+    </div>
+    <div class="row">
+      <div><label for="gender">מין <span class="hint">(לפנסיה)</span></label><select id="gender"><option value="">לא חובה</option><option value="m">זכר</option><option value="f">נקבה</option></select></div>
+      <div><label for="hbefore">שעות לפני יום ההולדת <span class="hint">(רק אם היה החודש)</span></label><input id="hbefore" type="number" min="0" step="0.25"></div>
     </div>
     <div class="row">
       <div><label for="hours">שעות עבודה בחודש <span class="hint">(בלי שעות נוספות)</span></label><input id="hours" type="number" min="0" step="0.25" placeholder="80" required></div>
@@ -47,6 +51,13 @@
       <div><label for="week">הכי הרבה שעות בשבוע אחד</label><input id="week" type="number" min="0" max="100" placeholder="30"></div>
     </div>
     <div class="row">
+      <div><label for="prerest">שעות ביום שלפני המנוחה <span class="hint">(בדרך כלל שישי)</span></label><input id="prerest" type="number" min="0" max="24"></div>
+      <div><label for="end">הכי מאוחר שסיימת משמרת</label><input id="end" type="time"></div>
+    </div>
+    <label class="check"><input type="checkbox" id="five"> במקום העבודה עובדים 5 ימים בשבוע</label>
+    <label class="check"><input type="checkbox" id="restday"> עבדתי ביום המנוחה השבועי (שבת)</label>
+    <label class="check"><input type="checkbox" id="hol"> זה היה בחופש מבית הספר</label>
+    <div class="row">
       <div><label for="days">ימים שהגעת לעבודה</label><input id="days" type="number" min="0" max="31" placeholder="10"></div>
       <div><label for="tpaid">נסיעות שקיבלת בתלוש</label><input id="tpaid" type="number" min="0" placeholder="0"></div>
     </div>
@@ -54,6 +65,13 @@
     <input id="fare" type="number" min="0" step="0.1" placeholder="11">
     <label class="check"><input type="checkbox" id="inwage"> אמרו לי שהנסיעות "כלולות בשכר"</label>
     <label class="check"><input type="checkbox" id="signed"> חתמתי על זה לפני שהתחלתי לעבוד</label>
+    <div class="row">
+      <div><label for="months">כמה חודשים אתה עובד שם</label><input id="months" type="number" min="0" max="600"></div>
+      <div><label for="pens">ניכוי לפנסיה בתלוש</label><input id="pens" type="number" min="0" placeholder="0"></div>
+    </div>
+    <label class="check"><input type="checkbox" id="hadpens"> הייתה לי קרן פנסיה פעילה בעבודה קודמת</label>
+    <label class="check"><input type="checkbox" id="short"> עבודה זמנית (פחות מ-75 ימים) בשכר שעתי</label>
+    <label for="vac">תשלום חופשה בתלוש <span class="hint">(רק לעבודה זמנית)</span></label><input id="vac" type="number" min="0" placeholder="0">
     <label class="check"><input type="checkbox" id="appr"> אני חניך/ה (לומד/ת מקצוע תוך כדי עבודה בפיקוח, מתחת ל-18)</label>
     <button type="submit">בדוק</button>
   </form>
@@ -65,9 +83,15 @@
   const fmt = n => n.toLocaleString('he-IL', { maximumFractionDigits: 2 }) + ' ₪';
   $('f').addEventListener('submit', e => {
     e.preventDefault();
-    const r = checkPayslip({ month: $('month').value, age: Number($('age').value), hours: Number($('hours').value),
+    const r = checkPayslip({ month: $('month').value, birthDate: $('bdate').value, hours: Number($('hours').value),
       basePay: Number($('pay').value), apprentice: $('appr').checked,
+      hoursBeforeBirthday: $('hbefore').value === '' ? undefined : Number($('hbefore').value),
       maxDayHours: Number($('day').value) || 0, maxWeekHours: Number($('week').value) || 0,
+      fiveDayWeek: $('five').checked, maxHoursBeforeRest: Number($('prerest').value) || 0,
+      workedOnRestDay: $('restday').checked, latestEnd: $('end').value || null, schoolHoliday: $('hol').checked,
+      gender: $('gender').value || undefined, monthsEmployed: $('months').value === '' ? undefined : Number($('months').value),
+      hadPensionBefore: $('hadpens').checked, pensionDeducted: Number($('pens').value) || 0,
+      shortTerm: $('short').checked, vacationPay: Number($('vac').value) || 0,
       travel: { workDays: Number($('days').value) || 0, paid: Number($('tpaid').value) || 0,
         farePerDay: Number($('fare').value) || 0, inWage: $('inwage').checked, signedBeforeStart: $('signed').checked } });
     const head = r.issues.length
@@ -75,7 +99,7 @@
       : `<div class="big ok">נראה תקין</div>`;
     $('out').innerHTML = `${head}
       <table>
-        <tr><td>המינימום לשעה לגילך</td><td>${fmt(r.minHourly)}</td></tr>
+        <tr><td>המינימום לשעה לגילך <span class="hint">(בחודש יום הולדת: ממוצע)</span></td><td>${fmt(r.minHourly)}</td></tr>
         <tr><td>מה שקיבלת לשעה</td><td>${fmt(r.actualHourly)}</td></tr>
       </table>
       ${r.issues.length ? `<ul>${r.issues.map(i => `<li>${i.text}</li>`).join('')}</ul>` : ''}

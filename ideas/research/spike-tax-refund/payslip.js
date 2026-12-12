@@ -1,22 +1,88 @@
-// Research spike (run 4): first-pass payslip check for young workers.
-// Checks only the hourly base wage against the legal minimum for the worker's
-// age, and flags hours over the youth limits. NOT legal advice.
-// Sources (see README): Kol Zchut "תשלום שכר לבני נוער" (rates from 1.4.2026),
-// Bizportal minimum-wage tool (adult 35.40/hour from 1.4.2026), Mako 18.6.2026
-// and Kol Zchut (8 hours/day, 40/week for minors).
+// Research spike (runs 4-5): payslip check for young workers. NOT legal advice.
+// Checks: hourly base wage vs the legal minimum for age and period (Apr 2024
+// onward), birthday-month split, youth hour limits, night work, travel,
+// short-term vacation pay (4%), and mandatory pension (age 21 men / 20 women).
+// Sources (see README): Kol Zchut "תשלום שכר לבני נוער" (youth tables, birthday
+// rule), Bituach Leumi "שכר מינימום" (adult hourly, 182-hour divisor), Kol Zchut
+// "יום עבודה ושעות עבודה לנוער", "איסור העסקת נוער בעבודת לילה",
+// "ימי חופשה בתשלום לבני נוער עובדים", "חובת ביטוח פנסיוני לעובדים",
+// "החזר הוצאות נסיעה".
 
-// Hourly minimums valid from 2026-04-01. Earlier periods are not modelled.
-export const MIN_HOURLY_2026 = {
-  under16: 26.07,      // 70%
-  age16: 27.94,        // 75% (16 until 17)
-  age17: 30.92,        // 83% (17 until 18)
-  apprentice: 22.35,   // 60%, under-18 apprentice (חניך) only
-  adult: 35.40,
-};
-const VALID_FROM = '2026-04';
-// Travel: up to 22.60/day in 2026, per day actually worked, on top of wage
-// (Kol Zchut "החזר הוצאות נסיעה", Bizportal 2026). Effective date not found.
+// Hourly minimum wage tables, each valid from its month until the next one.
+export const RATE_TABLES = [
+  { from: '2024-04', under16: 23.80, age16: 25.50, age17: 28.21, apprentice: 20.40, adult: 32.30 },
+  { from: '2025-04', under16: 25.28, age16: 27.09, age17: 29.97, apprentice: 21.67, adult: 34.32 },
+  { from: '2026-04', under16: 26.07, age16: 27.94, age17: 30.92, apprentice: 22.35, adult: 35.40 },
+];
+export const MIN_HOURLY_2026 = RATE_TABLES[RATE_TABLES.length - 1];
+const LATEST = MIN_HOURLY_2026.from;
+
+// Travel: up to 22.60/day actually worked, on top of wage (Kol Zchut, Bizportal
+// 2026). The date this cap took effect was not found in any source read.
 export const TRAVEL_DAILY_CAP_2026 = 22.60;
+const PENSION_EMPLOYEE_RATE = 0.06; // 6% employee share since Jan 2017 (Kol Zchut)
+
+export function ratesFor(month) {
+  let t = null;
+  for (const r of RATE_TABLES) if (!month || month >= r.from) t = r;
+  return month ? t : MIN_HOURLY_2026;
+}
+
+export function minHourlyFor(age, { apprentice = false, month = LATEST } = {}) {
+  const t = ratesFor(month) || RATE_TABLES[0];
+  if (age >= 18) return t.adult;
+  if (apprentice) return t.apprentice;
+  if (age >= 17) return t.age17;
+  if (age >= 16) return t.age16;
+  return t.under16;
+}
+
+// Age on a given ISO date (YYYY-MM-DD) for someone born on birthDate.
+export function ageOn(birthDate, isoDate) {
+  const [by, bm, bd] = birthDate.split('-').map(Number);
+  const [y, m, d] = isoDate.split('-').map(Number);
+  let a = y - by;
+  if (m < bm || (m === bm && d < bd)) a--;
+  return a;
+}
+
+function daysInMonth(month) {
+  const [y, m] = month.split('-').map(Number);
+  return new Date(Date.UTC(y, m, 0)).getUTCDate();
+}
+
+// Minimum for the month, including the birthday-month split: Kol Zchut says pay
+// is proportional to the age in each part of the month. With hoursBefore we use
+// actual hours; otherwise we split by calendar days (an approximation).
+function monthMinimum(slip, hours) {
+  const opts = { apprentice: !!slip.apprentice, month: slip.month };
+  if (!slip.birthDate || !slip.month) {
+    const min = minHourlyFor(Number(slip.age), opts);
+    return { min, total: min * hours, split: null, age: Number(slip.age) };
+  }
+  const first = `${slip.month}-01`;
+  const ageStart = ageOn(slip.birthDate, first);
+  const [, bm, bd] = slip.birthDate.split('-').map(Number);
+  const [, mm] = slip.month.split('-').map(Number);
+  const minStart = minHourlyFor(ageStart, opts);
+  if (bm !== mm || bd === 1) {
+    return { min: minStart, total: minStart * hours, split: null, age: ageStart };
+  }
+  const minAfter = minHourlyFor(ageStart + 1, opts);
+  if (minAfter === minStart) return { min: minStart, total: minStart * hours, split: null, age: ageStart };
+  const dim = daysInMonth(slip.month);
+  let hBefore;
+  if (slip.hoursBeforeBirthday !== undefined && slip.hoursBeforeBirthday !== '' && slip.hoursBeforeBirthday !== null) {
+    hBefore = Math.min(hours, Math.max(0, Number(slip.hoursBeforeBirthday)));
+  } else {
+    hBefore = hours * (bd - 1) / dim;
+  }
+  const total = minStart * hBefore + minAfter * (hours - hBefore);
+  return {
+    min: hours > 0 ? round2(total / hours) : minAfter, total, age: ageStart,
+    split: { day: bd, minBefore: minStart, minAfter, hoursBefore: round2(hBefore), estimated: slip.hoursBeforeBirthday === undefined || slip.hoursBeforeBirthday === '' || slip.hoursBeforeBirthday === null },
+  };
+}
 
 // travel = { workDays, paid, farePerDay?, inWage?, signedBeforeStart? }
 export function checkTravel(travel, baseBelowMin) {
@@ -39,39 +105,130 @@ export function checkTravel(travel, baseBelowMin) {
   return { issues, notes, expected };
 }
 
-export function minHourlyFor(age, { apprentice = false } = {}) {
-  if (age >= 18) return MIN_HOURLY_2026.adult;
-  if (apprentice) return MIN_HOURLY_2026.apprentice;
-  if (age >= 17) return MIN_HOURLY_2026.age17;
-  if (age >= 16) return MIN_HOURLY_2026.age16;
-  return MIN_HOURLY_2026.under16;
+// "HH:MM" -> minutes after the start of the shift's day; times before 06:00
+// are treated as after midnight (e.g. "00:30" -> 24:30).
+export function endMinutes(hhmm) {
+  if (!hhmm) return null;
+  const [h, m] = hhmm.split(':').map(Number);
+  if (Number.isNaN(h)) return null;
+  const t = h * 60 + (m || 0);
+  return h < 6 ? t + 24 * 60 : t;
 }
 
-// slip = { month: 'YYYY-MM', age, hours, basePay, apprentice?, maxDayHours?, maxWeekHours?, travel? }
-// basePay: wage for those hours, without travel, overtime or bonuses
-// (those are paid on top of the minimum, never instead of it).
+// Youth hours: 8/day and 40/week; 9/day allowed from 16 only in a 5-day-week
+// workplace; 7 hours max on the day before weekly rest; no work on the rest day.
+export function checkYouthHours(slip, age) {
+  const issues = [], notes = [];
+  if (!(age < 18)) return { issues, notes };
+  const day = Number(slip.maxDayHours) || 0;
+  const dayCap = age >= 16 && slip.fiveDayWeek ? 9 : 8;
+  if (day > dayCap) {
+    const why = dayCap === 9 ? 'גם במקום עבודה של 5 ימים בשבוע, מגיל 16 מותר עד 9.' : (age >= 16 ? 'מגיל 16 מותר 9 רק במקום עבודה של 5 ימים בשבוע.' : 'מתחת לגיל 16 מותר עד 8.');
+    issues.push({ code: 'day_hours', text: `עבדת ${day} שעות ביום אחד. ${why}` });
+  }
+  if (Number(slip.maxWeekHours) > 40) issues.push({ code: 'week_hours', text: 'עבדת יותר מ-40 שעות בשבוע. לבני נוער זה אסור, גם כשעות נוספות.' });
+  if (Number(slip.maxHoursBeforeRest) > 7) issues.push({ code: 'pre_rest_hours', text: 'ביום שלפני המנוחה השבועית (או לפני חג) מותר לנוער לעבוד עד 7 שעות.' });
+  if (slip.workedOnRestDay) issues.push({ code: 'rest_day', text: 'אסור להעסיק נוער ביום המנוחה השבועי (36 שעות רצופות).' });
+  if (issues.some(i => i.code === 'day_hours' || i.code === 'week_hours')) notes.push('גם כשהשעות אסורות, המעסיק חייב לשלם עליהן, כולל תוספת שעות נוספות.');
+  return { issues, notes };
+}
+
+// Night work: under 18 not 20:00-08:00; ages 16-18 (not in compulsory school)
+// may work until 22:00. 22:00-23:00 only with a ministry permit. In official
+// school holidays 16-18 may work until 01:00 if the next day is not a school day.
+// Ending after 23:00: the employer must take the worker home (not public transport).
+export function checkNight(slip, age) {
+  const issues = [], notes = [];
+  const end = endMinutes(slip.latestEnd);
+  if (end === null || !(age < 18)) return { issues, notes };
+  const H = h => h * 60;
+  if (age < 16) {
+    if (end > H(20)) issues.push({ code: 'night', text: `סיימת ב-${slip.latestEnd}. מתחת לגיל 16 אסור לעבוד אחרי 20:00.` });
+    return { issues, notes };
+  }
+  if (slip.schoolHoliday) {
+    if (end > H(25)) issues.push({ code: 'night', text: `סיימת ב-${slip.latestEnd}. גם בחופש, מגיל 16 מותר עד 01:00 בלבד (ורק אם למחרת אין לימודים).` });
+  } else if (end > H(23)) {
+    issues.push({ code: 'night', text: `סיימת ב-${slip.latestEnd}. בזמן הלימודים מותר עד 22:00, ועד 23:00 רק בהיתר מיוחד של משרד העבודה.` });
+  } else if (end > H(22)) {
+    notes.push('עבודה בין 22:00 ל-23:00 מותרת רק אם למעסיק יש היתר של משרד העבודה. אפשר לשאול אותו.');
+  } else if (end > H(20)) {
+    notes.push('בין 20:00 ל-22:00: לפי משרד העבודה מותר רק למי שכבר לא חייב בלימודי חובה; חוברת האכיפה מתירה לכל מי שמעל 16. המקורות סותרים.');
+  }
+  if (end > H(23)) notes.push('אם סיימת אחרי 23:00, המעסיק חייב להחזיר אותך הביתה (לא בתחבורה ציבורית).');
+  return { issues, notes };
+}
+
+// Youth hired for under 75 consecutive days and paid by the hour get no
+// vacation days, but at least 4% of total pay instead (Kol Zchut).
+export function checkShortTermVacation(slip, age) {
+  const issues = [], notes = [];
+  if (!(age < 18) || !slip.shortTerm) return { issues, notes, expected: null };
+  const gross = (Number(slip.basePay) || 0);
+  const expected = round2(gross * 0.04);
+  const paid = Number(slip.vacationPay) || 0;
+  if (paid + 0.5 < expected) {
+    issues.push({ code: 'vacation_4pct', text: `בעבודה זמנית של פחות מ-75 ימים בשכר שעתי מגיע לך במקום חופשה לפחות 4% מהשכר: בערך ${expected} ₪. בתלוש מופיע ${paid} ₪. לפעמים משלמים את זה רק בסוף העבודה.` });
+  }
+  return { issues, notes, expected };
+}
+
+// Mandatory pension: men from 21, women from 20. With no previous active fund,
+// entitlement starts after 6 months of work (months before the threshold age
+// count toward the 6), without retroactive deposits. With an active fund:
+// from day one. Employee share 6% (Kol Zchut, "חובת ביטוח פנסיוני לעובדים").
+export function checkPension(slip, age) {
+  const issues = [], notes = [];
+  if (!slip.gender || slip.monthsEmployed === undefined || slip.monthsEmployed === '' || slip.monthsEmployed === null) return { issues, notes };
+  const threshold = slip.gender === 'f' ? 20 : 21;
+  if (age < threshold) {
+    notes.push(`פנסיה חובה מתחילה מגיל ${threshold}. החודשים שעבדת לפני כן נספרים ל-6 חודשי ההמתנה.`);
+    return { issues, notes };
+  }
+  const months = Number(slip.monthsEmployed);
+  const entitled = slip.hadPensionBefore ? true : months > 6;
+  const deducted = Number(slip.pensionDeducted) || 0;
+  if (entitled && deducted === 0) {
+    const expected = round2((Number(slip.basePay) || 0) * PENSION_EMPLOYEE_RATE);
+    issues.push({ code: 'pension_missing', text: `לא מופיעה הפרשה לפנסיה. ${slip.hadPensionBefore ? 'כשיש לך קרן פעילה מהעבודה הקודמת, מגיע מהיום הראשון (עם השלמה רטרואקטיבית).' : 'אחרי 6 חודשי עבודה מגיע.'} חלקך כ-6% (כ-${expected} ₪), והמעסיק מוסיף 12.5%.` });
+  } else if (!entitled) {
+    notes.push(`עוד ${6 - months} חודשים בערך עד שמגיעה הפרשה לפנסיה (בלי החזר על חודשי ההמתנה). אם הייתה לך קרן פעילה בעבודה קודמת, מגיע מהיום הראשון.`);
+  }
+  return { issues, notes };
+}
+
+// slip = { month: 'YYYY-MM', age | birthDate, hours, basePay, apprentice?,
+//   hoursBeforeBirthday?, maxDayHours?, maxWeekHours?, fiveDayWeek?,
+//   maxHoursBeforeRest?, workedOnRestDay?, latestEnd?, schoolHoliday?, travel?,
+//   shortTerm?, vacationPay?, gender?, monthsEmployed?, hadPensionBefore?, pensionDeducted? }
+// basePay: wage for those hours, without travel, overtime or bonuses.
 export function checkPayslip(slip) {
   const issues = [], notes = [];
-  if (!slip.month || slip.month < VALID_FROM) {
-    notes.push(`התעריפים במחשבון תקפים מאפריל 2026. לחודש ${slip.month || '?'} צריך את הטבלה של אותה תקופה.`);
+  if (!slip.month || slip.month < RATE_TABLES[0].from) {
+    notes.push(`התעריפים במחשבון מאפריל 2024 והלאה. לחודש ${slip.month || '?'} צריך את הטבלה של אותה תקופה.`);
   }
   const hours = Number(slip.hours) || 0;
   const pay = Number(slip.basePay) || 0;
-  const min = minHourlyFor(Number(slip.age), slip);
+  const mm = monthMinimum(slip, hours);
+  const age = slip.birthDate && slip.month ? ageOn(slip.birthDate, `${slip.month}-${String(daysInMonth(slip.month)).padStart(2, '0')}`) : Number(slip.age);
+  const min = mm.min;
   const actual = hours > 0 ? round2(pay / hours) : 0;
-  const shortfall = hours > 0 ? round2(Math.max(0, min * hours - pay)) : 0;
-  if (hours > 0 && actual + 0.005 < min) {
+  const shortfall = hours > 0 ? round2(Math.max(0, mm.total - pay)) : 0;
+  const below = hours > 0 && shortfall > 0.5;
+  if (below) {
     issues.push({ code: 'below_min', text: `שכר לשעה ${actual} ₪, מתחת למינימום לגילך (${min} ₪). חסרים בערך ${shortfall} ₪ בחודש הזה.` });
   }
-  if (Number(slip.age) < 18) {
-    if (Number(slip.maxDayHours) > 8) issues.push({ code: 'day_hours', text: 'עבדת יותר מ-8 שעות ביום. לבני נוער זה בדרך כלל אסור (יש מקורות שמתירים 9 מגיל 16; לבדוק).' });
-    if (Number(slip.maxWeekHours) > 40) issues.push({ code: 'week_hours', text: 'עבדת יותר מ-40 שעות בשבוע. לבני נוער זה אסור.' });
-    notes.push('מתחת לגיל 18 אסור לנכות מהשכר ביטוח לאומי ודמי בריאות.');
+  if (mm.split) {
+    notes.push(`החודש היה לך יום הולדת (${mm.split.day} בחודש). עד אז המינימום ${mm.split.minBefore} ₪ לשעה, ומאז ${mm.split.minAfter} ₪.${mm.split.estimated ? ' חילקנו את השעות לפי ימים בחודש; אם תכניס כמה שעות עבדת לפני יום ההולדת, החישוב יהיה מדויק.' : ''}`);
   }
-  const tr = checkTravel(slip.travel, hours > 0 && actual + 0.005 < min);
-  issues.push(...tr.issues); notes.push(...tr.notes);
+  if (age < 18) notes.push('מתחת לגיל 18 אסור לנכות מהשכר ביטוח לאומי ודמי בריאות.');
+  for (const part of [checkYouthHours(slip, age), checkNight(slip, age), checkTravel(slip.travel, below), checkShortTermVacation(slip, age), checkPension(slip, age)]) {
+    issues.push(...part.issues); notes.push(...part.notes);
+  }
   notes.push('נסיעות, שעות נוספות ותוספות משולמים בנוסף לשכר המינימום, לא במקומו.');
-  return { minHourly: min, actualHourly: actual, shortfall, travelExpected: tr.expected, issues, notes };
+  const travelExpected = slip.travel && Number(slip.travel.workDays) > 0 && !slip.travel.inWage && Number(slip.travel.farePerDay) > 0
+    ? round2(Math.min(Number(slip.travel.farePerDay), TRAVEL_DAILY_CAP_2026) * Number(slip.travel.workDays)) : null;
+  return { minHourly: min, actualHourly: actual, shortfall, travelExpected, issues, notes };
 }
 
 function round2(x) { return Math.round(x * 100) / 100; }

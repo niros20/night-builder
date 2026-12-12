@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { minHourlyFor, checkPayslip } from '../payslip.js';
+import { minHourlyFor, checkPayslip, ageOn, endMinutes } from '../payslip.js';
 
 test('age bands follow the Kol Zchut table (from 1.4.2026)', () => {
   assert.equal(minHourlyFor(15), 26.07);
@@ -33,9 +33,9 @@ test('youth hour limits are flagged', () => {
   assert.ok(codes.includes('day_hours') && codes.includes('week_hours'));
 });
 
-test('months before April 2026 get a warning about rates', () => {
-  const r = checkPayslip({ month: '2025-08', age: 17, hours: 10, basePay: 400 });
-  assert.ok(r.notes.some(n => n.includes('אפריל 2026')));
+test('months before April 2024 get a warning about rates', () => {
+  const r = checkPayslip({ month: '2023-08', age: 17, hours: 10, basePay: 400 });
+  assert.ok(r.notes.some(n => n.includes('אפריל 2024')));
 });
 
 test('travel: nothing paid for 10 days at 11/day is flagged with ~110', () => {
@@ -60,3 +60,94 @@ test('travel included in wage: needs signature before start and base >= minimum'
 });
 
 function round(x) { return Math.round(x * 100) / 100; }
+
+// ---- run 5 ----
+test('earlier periods use their own table (Kol Zchut youth tables, BTL adult)', () => {
+  assert.equal(minHourlyFor(17, { month: '2025-08' }), 29.97);
+  assert.equal(minHourlyFor(16, { month: '2024-06' }), 25.50);
+  assert.equal(minHourlyFor(15, { month: '2025-03' }), 23.80);
+  assert.equal(minHourlyFor(20, { month: '2025-04' }), 34.32);
+  assert.equal(minHourlyFor(20, { month: '2024-04' }), 32.30);
+  // 29/hour at 17 was legal in Aug 2024 (28.21) but not in Aug 2025 (29.97)
+  assert.equal(checkPayslip({ month: '2024-08', age: 17, hours: 10, basePay: 290 }).issues.length, 0);
+  assert.equal(checkPayslip({ month: '2025-08', age: 17, hours: 10, basePay: 290 }).issues[0].code, 'below_min');
+});
+
+test('ageOn handles birthdays', () => {
+  assert.equal(ageOn('2009-07-11', '2026-07-10'), 16);
+  assert.equal(ageOn('2009-07-11', '2026-07-11'), 17);
+});
+
+test('birthday mid-month splits the minimum (Kol Zchut example: 17th birthday on the 11th)', () => {
+  // with actual hours before the birthday
+  const r = checkPayslip({ month: '2026-07', birthDate: '2009-07-11', hours: 100, hoursBeforeBirthday: 30, basePay: 0 });
+  assert.equal(r.shortfall, Math.round((27.94 * 30 + 30.92 * 70) * 100) / 100);
+  assert.ok(r.notes.some(n => n.includes('יום הולדת')));
+  // paying the old rate for the whole month is flagged
+  const r2 = checkPayslip({ month: '2026-07', birthDate: '2009-07-11', hours: 100, hoursBeforeBirthday: 30, basePay: 2794 });
+  assert.equal(r2.issues[0].code, 'below_min');
+  // without hours: split by days (10 of 31)
+  const r3 = checkPayslip({ month: '2026-07', birthDate: '2009-07-11', hours: 31, basePay: 0 });
+  assert.equal(r3.shortfall, Math.round((27.94 * 10 + 30.92 * 21) * 100) / 100);
+});
+
+test('birthday on the 1st or in another month: no split', () => {
+  const r = checkPayslip({ month: '2026-07', birthDate: '2009-07-01', hours: 10, basePay: 309.2 });
+  assert.equal(r.minHourly, 30.92);
+  assert.ok(!r.notes.some(n => n.includes('יום הולדת')));
+  assert.equal(checkPayslip({ month: '2026-07', birthDate: '2009-03-05', hours: 10, basePay: 0 }).minHourly, 30.92);
+});
+
+test('turning 18 mid-month moves to the adult rate', () => {
+  const r = checkPayslip({ month: '2026-09', birthDate: '2008-09-16', hours: 60, hoursBeforeBirthday: 30, basePay: 30 * 30.92 + 30 * 35.40 });
+  assert.equal(r.issues.length, 0);
+});
+
+test('9 hours a day: allowed from 16 only in a 5-day-week workplace', () => {
+  const base = { month: '2026-08', age: 16, hours: 40, basePay: 1200, maxDayHours: 9 };
+  assert.ok(checkPayslip(base).issues.some(i => i.code === 'day_hours'));
+  assert.ok(!checkPayslip({ ...base, fiveDayWeek: true }).issues.some(i => i.code === 'day_hours'));
+  assert.ok(checkPayslip({ ...base, age: 15, fiveDayWeek: true }).issues.some(i => i.code === 'day_hours'));
+  assert.ok(checkPayslip({ ...base, maxDayHours: 10, fiveDayWeek: true }).issues.some(i => i.code === 'day_hours'));
+});
+
+test('day before weekly rest: max 7 hours; no work on the rest day', () => {
+  const r = checkPayslip({ month: '2026-08', age: 17, hours: 20, basePay: 700, maxHoursBeforeRest: 8, workedOnRestDay: true });
+  const codes = r.issues.map(i => i.code);
+  assert.ok(codes.includes('pre_rest_hours') && codes.includes('rest_day'));
+});
+
+test('endMinutes treats early-morning times as after midnight', () => {
+  assert.equal(endMinutes('22:30'), 22 * 60 + 30);
+  assert.equal(endMinutes('00:30'), 24 * 60 + 30);
+});
+
+test('night work rules for minors', () => {
+  const s = { month: '2026-08', hours: 20, basePay: 700 };
+  assert.ok(checkPayslip({ ...s, age: 15, latestEnd: '21:00' }).issues.some(i => i.code === 'night'));
+  assert.ok(!checkPayslip({ ...s, age: 17, latestEnd: '22:00' }).issues.some(i => i.code === 'night'));
+  const permit = checkPayslip({ ...s, age: 17, latestEnd: '22:45' });
+  assert.ok(!permit.issues.some(i => i.code === 'night') && permit.notes.some(n => n.includes('היתר')));
+  assert.ok(checkPayslip({ ...s, age: 17, latestEnd: '23:30' }).issues.some(i => i.code === 'night'));
+  const hol = checkPayslip({ ...s, age: 17, latestEnd: '00:30', schoolHoliday: true });
+  assert.ok(!hol.issues.some(i => i.code === 'night') && hol.notes.some(n => n.includes('הביתה')));
+  assert.ok(checkPayslip({ ...s, age: 17, latestEnd: '01:30', schoolHoliday: true }).issues.some(i => i.code === 'night'));
+  assert.equal(checkPayslip({ ...s, age: 19, basePay: 708, latestEnd: '03:00' }).issues.length, 0);
+});
+
+test('short-term youth job: at least 4% of pay instead of vacation', () => {
+  const r = checkPayslip({ month: '2026-08', age: 16, hours: 100, basePay: 2794, shortTerm: true, vacationPay: 0 });
+  const v = r.issues.find(i => i.code === 'vacation_4pct');
+  assert.ok(v && v.text.includes('111.76'));
+  assert.equal(checkPayslip({ month: '2026-08', age: 16, hours: 100, basePay: 2794, shortTerm: true, vacationPay: 112 }).issues.length, 0);
+});
+
+test('pension: from 21 (men) / 20 (women), after 6 months unless an active fund existed', () => {
+  const s = { month: '2026-08', hours: 100, basePay: 3540, pensionDeducted: 0 };
+  assert.ok(!checkPayslip({ ...s, age: 20, gender: 'm', monthsEmployed: 12 }).issues.some(i => i.code === 'pension_missing'));
+  assert.ok(checkPayslip({ ...s, age: 20, gender: 'f', monthsEmployed: 12 }).issues.some(i => i.code === 'pension_missing'));
+  assert.ok(!checkPayslip({ ...s, age: 22, gender: 'm', monthsEmployed: 4 }).issues.some(i => i.code === 'pension_missing'));
+  assert.ok(checkPayslip({ ...s, age: 22, gender: 'm', monthsEmployed: 4, hadPensionBefore: true }).issues.some(i => i.code === 'pension_missing'));
+  const ok = checkPayslip({ ...s, age: 22, gender: 'm', monthsEmployed: 12, pensionDeducted: 212.4 });
+  assert.equal(ok.issues.length, 0);
+});
