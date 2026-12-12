@@ -34,6 +34,25 @@ export const CASES = [
     expected: [],
     okText: 'הכול תקין. המינימום לגיל 17 באוגוסט 2025 היה 29.97 ₪ לשעה, והוא קיבל 30. התעריף משתנה כל אפריל.',
   },
+  {
+    id: 'shira', name: 'שירה', story: 'בת 20, עובדת 9 חודשים באותה חנות. לפני זה לא הייתה לה קרן פנסיה. בתלוש אין שורה של פנסיה.',
+    slip: { month: '2026-09', age: 20, gender: 'f', monthsEmployed: 9, hadPensionBefore: false, hours: 150, basePay: 5310, pensionDeducted: 0 },
+    shown: [['חודש', 'ספטמבר 2026'], ['שעות', '150'], ['שכר בסיס', '5,310 ₪ (35.40 ₪ לשעה)'], ['פנסיה (עובד)', '0 ₪']],
+    expected: ['pension_missing'],
+  },
+  {
+    id: 'omer', name: 'עומר', story: 'בן 17. בראיון אמרו לו בעל-פה שהנסיעות "כלולות בשכר". הוא לא חתם על שום דבר.',
+    slip: { month: '2026-10', age: 17, hours: 60, basePay: 1855.2, travel: { workDays: 10, inWage: true, signedBeforeStart: false } },
+    shown: [['חודש', 'אוקטובר 2026'], ['שעות', '60'], ['שכר בסיס', '1,855.20 ₪ (30.92 ₪ לשעה)'], ['נסיעות', '"כלול בשכר"']],
+    expected: ['travel_in_wage_unsigned'],
+  },
+  {
+    id: 'lior', name: 'ליאור', story: 'בן 16, חניך במוסך: לומד מקצוע תוך כדי עבודה, בפיקוח. מקבל 22.35 ₪ לשעה, פחות מחברים שלו בגילו.',
+    slip: { month: '2026-10', age: 16, apprentice: true, hours: 80, basePay: 1788 },
+    shown: [['חודש', 'אוקטובר 2026'], ['שעות', '80'], ['שכר בסיס', '1,788 ₪ (22.35 ₪ לשעה)']],
+    expected: [],
+    okText: 'הכול תקין. לחניך מתחת לגיל 18 המינימום הוא 60% משכר המבוגר: 22.35 ₪ לשעה מאפריל 2026.',
+  },
 ];
 
 // The choices students tick before checking. Codes match payslip.js.
@@ -43,5 +62,7 @@ export const CHOICES = [
   ['night', 'עבודה מאוחר מדי בלילה'],
   ['travel_missing', 'חסרות נסיעות'],
   ['vacation_4pct', 'חסר תשלום חופשה'],
+  ['pension_missing', 'חסרה הפרשה לפנסיה'],
+  ['travel_in_wage_unsigned', 'נסיעות "כלולות בשכר" שלא כדין'],
   ['ok', 'הכול תקין'],
 ];
