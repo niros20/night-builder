@@ -98,7 +98,7 @@ export function checkTravel(travel, baseBelowMin) {
   const expected = fare !== null ? round2(fare * days) : null;
   const paid = Number(travel.paid) || 0;
   if (paid === 0) {
-    issues.push({ code: 'travel_missing', text: `לא קיבלת נסיעות. מגיע עד ${TRAVEL_DAILY_CAP_2026} ₪ לכל יום שהגעת לעבודה${expected !== null ? ` (אצלך בערך ${expected} ₪)` : ''}, אלא אם אתה גר פחות מ-500 מטר מהעבודה או שיש הסעה.` });
+    issues.push({ code: 'travel_missing', text: `לא קיבלת נסיעות. מגיע עד ${TRAVEL_DAILY_CAP_2026.toFixed(2)} ₪ לכל יום שהגעת לעבודה${expected !== null ? ` (אצלך בערך ${expected} ₪)` : ''}, אלא אם אתה גר פחות מ-500 מטר מהעבודה או שיש הסעה.` });
   } else if (expected !== null && paid + 0.5 < expected) {
     notes.push(`קיבלת ${paid} ₪ נסיעות, לפי מחיר הנסיעה שלך מגיע בערך ${expected} ₪. אם המעסיק משלם חופשי חודשי זול יותר, זה מותר.`);
   }

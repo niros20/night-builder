@@ -11,7 +11,7 @@
 ## הרצה
 ```bash
 cd ideas/research/spike-tax-refund
-node --test                      # 36 בדיקות (16 החזר מס + 20 תלוש)
+node --test                      # 42 בדיקות (16 החזר מס + 20 תלוש + 6 תרגיל כיתתי)
 python3 -m http.server 8765      # ואז לפתוח http://localhost:8765
 ```
 (צריך שרת מקומי כי הדף טוען את `refund.js` כמודול.)
@@ -87,3 +87,7 @@ python3 -m http.server 8765      # ואז לפתוח http://localhost:8765
 - https://www.btl.gov.il/MEDINIYUT/GENERALDATA/Pages/שכר%20מינימום.aspx
 - https://www.kolzchut.org.il/he/זכותון_נוער_עובד
 - https://www.kolzchut.org.il/he/חובת_ביטוח_פנסיוני_לעובדים
+
+## תוספת ריצה 5: תרגיל כיתתי (`classroom.html`, `cases.js`)
+חינוך פיננסי הוא מקצוע חובה בכיתה ט' מתשפ"ז, ובכיתה י' לומדים לקרוא תלוש (ראה `broad/14`). התרגיל: 5 תלושים **בדויים** (נועה, איתי, מאיה, דניאל, יואב). התלמיד מסמן מה לא תקין, והדף בודק עם `payslip.js` ומסביר. בדיקה (`test/cases.test.js`) מוודאת שהמנוע מוצא בדיוק את התשובות שהתרגיל מצפה להן, כך ששינוי בכללים לא ישבור את התרגיל בשקט. נבדק בדפדפן אוטומטי בלי שגיאות.
+פתיחה: `http://localhost:8765/classroom.html` (עם אותו שרת מקומי).

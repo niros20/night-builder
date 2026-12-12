@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>תרגיל: מה לא בסדר בתלוש? (טיוטה)</title>
+<style>
+  :root { --ink:#1d2433; --muted:#5b6476; --line:#dfe3ea; --accent:#1f6feb; --ok:#137333; --warn:#9a6700; --bad:#b3261e; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, "Segoe UI", Arial, sans-serif; color:var(--ink); background:#f6f7f9; line-height:1.5; }
+  main { max-width: 640px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 1.5rem; margin: 0 0 4px; }
+  h2 { font-size: 1.15rem; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 20px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:16px; }
+  .draft { background:#fff4ce; border:1px solid #f0d58a; padding:8px 12px; border-radius:8px; font-size:.85rem; margin-bottom:16px; }
+  .slip { border:1px dashed #b8c0cc; border-radius:8px; padding:8px 12px; margin:10px 0; background:#fbfcfd; }
+  .slip table { width:100%; border-collapse:collapse; font-size:.95rem; }
+  .slip td { padding:3px 0; } .slip td:last-child { text-align:left; font-variant-numeric: tabular-nums; }
+  .choices { display:grid; grid-template-columns: 1fr 1fr; gap:6px 12px; margin:8px 0; }
+  .choices label { display:flex; gap:6px; align-items:center; font-size:.95rem; }
+  button { padding:10px 16px; border:0; border-radius:8px; background:var(--accent); color:#fff; font-size:1rem; font-weight:600; cursor:pointer; }
+  .res { margin-top:10px; font-size:.95rem; }
+  .res .score { font-weight:700; }
+  .good { color:var(--ok); } .bad { color:var(--bad); }
+  .res ul { padding-inline-start:18px; margin:6px 0; }
+  .total { font-size:1.1rem; font-weight:700; }
+  @media (max-width: 480px) { .choices { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="draft">טיוטת מחקר. לא פורסם. כל השמות והמספרים בדויים. מידע כללי, לא ייעוץ משפטי.</div>
+  <h1>מה לא בסדר בתלוש?</h1>
+  <p class="sub">תרגיל לשיעור חינוך פיננסי (זכויות נוער עובד). לכל תלוש: סמנו מה לא תקין, ואז לחצו "בדוק". <a href="payslip.html">לבדיקת תלוש אמיתי</a></p>
+  <div id="cases"></div>
+  <div class="card total" id="total">ניקוד: 0 מתוך 0</div>
+</main>
+<script type="module">
+  import { CASES, CHOICES } from './cases.js';
+  import { checkPayslip } from './payslip.js';
+  const root = document.getElementById('cases');
+  const done = new Map();
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
+  for (const c of CASES) {
+    const el = document.createElement('section');
+    el.className = 'card';
+    el.innerHTML = `<h2>${esc(c.name)}</h2><div>${esc(c.story)}</div>
+      <div class="slip"><table>${c.shown.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('')}</table></div>
+      <div class="choices">${CHOICES.map(([code, label]) => `<label><input type="checkbox" value="${code}"> ${esc(label)}</label>`).join('')}</div>
+      <button type="button">בדוק</button><div class="res" hidden></div>`;
+    el.querySelector('button').addEventListener('click', () => {
+      const picked = new Set([...el.querySelectorAll('input:checked')].map(i => i.value));
+      const r = checkPayslip(c.slip);
+      const truth = new Set(r.issues.length ? r.issues.map(i => i.code) : ['ok']);
+      const right = CHOICES.filter(([code]) => picked.has(code) === truth.has(code)).length;
+      const perfect = right === CHOICES.length;
+      done.set(c.id, perfect);
+      const res = el.querySelector('.res');
+      res.innerHTML = `<div class="score ${perfect ? 'good' : 'bad'}">${perfect ? 'מדויק!' : 'לא בדיוק.'}</div>
+        ${r.issues.length ? `<ul>${r.issues.map(i => `<li>${esc(i.text)}</li>`).join('')}</ul>` : `<div>${esc(c.okText || 'הכול תקין.')}</div>`}`;
+      res.hidden = false;
+      const total = [...done.values()].filter(Boolean).length;
+      document.getElementById('total').textContent = `ניקוד: ${total} מתוך ${done.size} (מתוך ${CASES.length} תלושים)`;
+    });
+    root.appendChild(el);
+  }
+</script>
+</body>
+</html>
