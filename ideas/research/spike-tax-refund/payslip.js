@@ -203,6 +203,25 @@ export function checkPension(slip, age) {
   return { issues, notes };
 }
 
+// Recreation pay (דמי הבראה), private sector: only after a full year with the
+// employer. Days by seniority: year 1: 5, 2-3: 6, 4-10: 7, 11-15: 8, 16-19: 9,
+// 20+: 10. 451.5/day from 1.7.2025 (418 before). Part-time is proportional:
+// youth by monthly hours / 173, adults by / 182 (Kol Zchut youth and general
+// pages; the two pages use different divisors). Usually paid once a year,
+// often in a summer month, so this is a note, not an issue.
+export function recreationDays(year) {
+  if (year <= 1) return 5; if (year <= 3) return 6; if (year <= 10) return 7;
+  if (year <= 15) return 8; if (year <= 19) return 9; return 10;
+}
+export function recreationEstimate({ age, monthsEmployed, avgMonthlyHours, month = LATEST }) {
+  const m = Number(monthsEmployed);
+  if (!(m >= 12) || !(Number(avgMonthlyHours) > 0)) return null;
+  const year = Math.floor(m / 12); // completed years; pay is for the year just completed
+  const fraction = Math.min(1, Number(avgMonthlyHours) / (age < 18 ? 173 : 182));
+  const rate = month >= '2025-07' ? 451.5 : 418;
+  return { days: recreationDays(year), fraction: round2(fraction), rate, amount: round2(recreationDays(year) * fraction * rate) };
+}
+
 // slip = { month: 'YYYY-MM', age | birthDate, hours, basePay, apprentice?,
 //   hoursBeforeBirthday?, maxDayHours?, maxWeekHours?, fiveDayWeek?,
 //   maxHoursBeforeRest?, breakMinutes?, workedOnRestDay?, latestEnd?, schoolHoliday?, travel?,
@@ -231,6 +250,8 @@ export function checkPayslip(slip) {
   for (const part of [checkYouthHours(slip, age), checkNight(slip, age), checkTravel(slip.travel, below), checkShortTermVacation(slip, age), checkPension(slip, age)]) {
     issues.push(...part.issues); notes.push(...part.notes);
   }
+  const rec = recreationEstimate({ age, monthsEmployed: slip.monthsEmployed, avgMonthlyHours: hours, month: slip.month });
+  if (rec) notes.push(`אחרי שנת עבודה מגיעים דמי הבראה: ${rec.days} ימים × ${rec.rate} ₪${rec.fraction < 1 ? ` × ${Math.round(rec.fraction * 100)}% משרה` : ''} = בערך ${rec.amount} ₪ לשנה (לפי שעות החודש הזה). בדרך כלל משלמים פעם בשנה, הרבה פעמים בקיץ. אם לא שולם, אפשר לתבוע עד 7 שנים אחורה.`);
   notes.push('נסיעות, שעות נוספות ותוספות משולמים בנוסף לשכר המינימום, לא במקומו.');
   const travelExpected = slip.travel && Number(slip.travel.workDays) > 0 && !slip.travel.inWage && Number(slip.travel.farePerDay) > 0
     ? round2(Math.min(Number(slip.travel.farePerDay), TRAVEL_DAILY_CAP_2026) * Number(slip.travel.workDays)) : null;

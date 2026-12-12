@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { minHourlyFor, checkPayslip, ageOn, endMinutes } from '../payslip.js';
+import { minHourlyFor, checkPayslip, ageOn, endMinutes, recreationDays, recreationEstimate } from '../payslip.js';
 
 test('age bands follow the Kol Zchut table (from 1.4.2026)', () => {
   assert.equal(minHourlyFor(15), 26.07);
@@ -158,4 +158,14 @@ test('youth break: 45 minutes on a day of 6+ hours', () => {
   assert.ok(!checkPayslip({ ...s, breakMinutes: 45 }).issues.some(i => i.code === 'break'));
   assert.ok(!checkPayslip({ ...s, maxDayHours: 5, breakMinutes: 0 }).issues.some(i => i.code === 'break'));
   assert.ok(!checkPayslip({ ...s, age: 19, basePay: 1500, breakMinutes: 0 }).issues.some(i => i.code === 'break'));
+});
+
+test('recreation pay: after a full year, proportional, Kol Zchut youth example', () => {
+  assert.equal(recreationDays(1), 5); assert.equal(recreationDays(3), 6); assert.equal(recreationDays(4), 7); assert.equal(recreationDays(20), 10);
+  assert.equal(recreationEstimate({ age: 17, monthsEmployed: 11, avgMonthlyHours: 80 }), null);
+  // 2nd year (6 days), 86.5 hours/month = half of 173 -> 6 * 0.5 * 451.5 = 1354.5
+  assert.equal(recreationEstimate({ age: 17, monthsEmployed: 24, avgMonthlyHours: 86.5 }).amount, 1354.5);
+  assert.equal(recreationEstimate({ age: 19, monthsEmployed: 12, avgMonthlyHours: 182, month: '2025-03' }).amount, 5 * 418);
+  const r = checkPayslip({ month: '2026-08', age: 17, hours: 86.5, basePay: 2700, monthsEmployed: 14 });
+  assert.ok(r.notes.some(n => n.includes('דמי הבראה')));
 });
