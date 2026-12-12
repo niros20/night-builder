@@ -54,6 +54,7 @@
       <div><label for="prerest">שעות ביום שלפני המנוחה <span class="hint">(בדרך כלל שישי)</span></label><input id="prerest" type="number" min="0" max="24"></div>
       <div><label for="end">הכי מאוחר שסיימת משמרת</label><input id="end" type="time"></div>
     </div>
+    <label for="brk">כמה דקות הפסקה קיבלת ביום הארוך <span class="hint">(לא חובה)</span></label><input id="brk" type="number" min="0" max="300">
     <label class="check"><input type="checkbox" id="five"> במקום העבודה עובדים 5 ימים בשבוע</label>
     <label class="check"><input type="checkbox" id="restday"> עבדתי ביום המנוחה השבועי (שבת)</label>
     <label class="check"><input type="checkbox" id="hol"> זה היה בחופש מבית הספר</label>
@@ -87,7 +88,7 @@
       basePay: Number($('pay').value), apprentice: $('appr').checked,
       hoursBeforeBirthday: $('hbefore').value === '' ? undefined : Number($('hbefore').value),
       maxDayHours: Number($('day').value) || 0, maxWeekHours: Number($('week').value) || 0,
-      fiveDayWeek: $('five').checked, maxHoursBeforeRest: Number($('prerest').value) || 0,
+      fiveDayWeek: $('five').checked, breakMinutes: $('brk').value === '' ? undefined : Number($('brk').value), maxHoursBeforeRest: Number($('prerest').value) || 0,
       workedOnRestDay: $('restday').checked, latestEnd: $('end').value || null, schoolHoliday: $('hol').checked,
       gender: $('gender').value || undefined, monthsEmployed: $('months').value === '' ? undefined : Number($('months').value),
       hadPensionBefore: $('hadpens').checked, pensionDeducted: Number($('pens').value) || 0,

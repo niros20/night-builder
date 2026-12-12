@@ -18,7 +18,8 @@ export const MIN_HOURLY_2026 = RATE_TABLES[RATE_TABLES.length - 1];
 const LATEST = MIN_HOURLY_2026.from;
 
 // Travel: up to 22.60/day actually worked, on top of wage (Kol Zchut, Bizportal
-// 2026). The date this cap took effect was not found in any source read.
+// 2026). Unchanged since 1.2.2016 under the 2016 extension order, per one law
+// firm page (adicohen-law, Dec 2026); the order text itself was not read.
 export const TRAVEL_DAILY_CAP_2026 = 22.60;
 const PENSION_EMPLOYEE_RATE = 0.06; // 6% employee share since Jan 2017 (Kol Zchut)
 
@@ -128,6 +129,11 @@ export function checkYouthHours(slip, age) {
   }
   if (Number(slip.maxWeekHours) > 40) issues.push({ code: 'week_hours', text: 'עבדת יותר מ-40 שעות בשבוע. לבני נוער זה אסור, גם כשעות נוספות.' });
   if (Number(slip.maxHoursBeforeRest) > 7) issues.push({ code: 'pre_rest_hours', text: 'ביום שלפני המנוחה השבועית (או לפני חג) מותר לנוער לעבוד עד 7 שעות.' });
+  // Breaks: 6+ hours in a day -> at least 45 minutes (one part >= 30 min);
+  // on the day before weekly rest, at least 30 (Kol Zchut "הפסקות בעבודה לנוער").
+  if (slip.breakMinutes !== undefined && slip.breakMinutes !== null && slip.breakMinutes !== '' && day >= 6 && Number(slip.breakMinutes) < 45) {
+    issues.push({ code: 'break', text: `ביום של 6 שעות ומעלה מגיעה לנוער הפסקה של לפחות 45 דקות (חלק אחד לפחות חצי שעה). קיבלת ${Number(slip.breakMinutes)}.` });
+  }
   if (slip.workedOnRestDay) issues.push({ code: 'rest_day', text: 'אסור להעסיק נוער ביום המנוחה השבועי (36 שעות רצופות).' });
   if (issues.some(i => i.code === 'day_hours' || i.code === 'week_hours')) notes.push('גם כשהשעות אסורות, המעסיק חייב לשלם עליהן, כולל תוספת שעות נוספות.');
   return { issues, notes };
@@ -199,7 +205,7 @@ export function checkPension(slip, age) {
 
 // slip = { month: 'YYYY-MM', age | birthDate, hours, basePay, apprentice?,
 //   hoursBeforeBirthday?, maxDayHours?, maxWeekHours?, fiveDayWeek?,
-//   maxHoursBeforeRest?, workedOnRestDay?, latestEnd?, schoolHoliday?, travel?,
+//   maxHoursBeforeRest?, breakMinutes?, workedOnRestDay?, latestEnd?, schoolHoliday?, travel?,
 //   shortTerm?, vacationPay?, gender?, monthsEmployed?, hadPensionBefore?, pensionDeducted? }
 // basePay: wage for those hours, without travel, overtime or bonuses.
 export function checkPayslip(slip) {

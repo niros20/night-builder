@@ -151,3 +151,11 @@ test('pension: from 21 (men) / 20 (women), after 6 months unless an active fund 
   const ok = checkPayslip({ ...s, age: 22, gender: 'm', monthsEmployed: 12, pensionDeducted: 212.4 });
   assert.equal(ok.issues.length, 0);
 });
+
+test('youth break: 45 minutes on a day of 6+ hours', () => {
+  const s = { month: '2026-08', age: 16, hours: 40, basePay: 1200, maxDayHours: 7 };
+  assert.ok(checkPayslip({ ...s, breakMinutes: 20 }).issues.some(i => i.code === 'break'));
+  assert.ok(!checkPayslip({ ...s, breakMinutes: 45 }).issues.some(i => i.code === 'break'));
+  assert.ok(!checkPayslip({ ...s, maxDayHours: 5, breakMinutes: 0 }).issues.some(i => i.code === 'break'));
+  assert.ok(!checkPayslip({ ...s, age: 19, basePay: 1500, breakMinutes: 0 }).issues.some(i => i.code === 'break'));
+});
