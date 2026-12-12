@@ -1,1 +1,1 @@
-{"type":"module","private":true,"scripts":{"test":"node --test"}}
+{"type":"module","private":true,"scripts":{"test":"node --test"},"devDependencies":{"pdfjs-dist":"^4.10.38"}}

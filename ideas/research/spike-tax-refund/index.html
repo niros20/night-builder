@@ -34,6 +34,11 @@
   <h1>כמה החזר מס מגיע לי?</h1>
   <p class="sub">לצעירים שעבדו חלק מהשנה. לוקח דקה. צריך את טופס 106 מכל מעסיק. <a href="payslip.html">ולבדיקת תלוש</a></p>
 
+  <div class="card" id="pdfbox">
+    <label for="pdf106">יש לך טפסי 106 כ-PDF? <span class="hint">(אפשר לבחור כמה, אחד מכל מעסיק)</span> <span class="hint">(לא חובה. הקובץ נקרא בדפדפן ולא נשלח לשום מקום. טופס סרוק או צילום לא ייקרא)</span></label>
+    <input id="pdf106" type="file" accept="application/pdf" multiple>
+    <div id="pdfmsg" class="hint"></div>
+  </div>
   <form id="f" class="card">
     <div class="row">
       <div>
@@ -46,9 +51,9 @@
       </div>
     </div>
     <label for="income">הכנסה חייבת במס בשנה <span class="hint">(סכום מכל טופסי 106: שדה 158/172, "משכורת")</span></label>
-    <input id="income" type="number" min="0" inputmode="numeric" placeholder="למשל 45000" required>
+    <input id="income" type="number" min="0" step="any" inputmode="numeric" placeholder="למשל 45000" required>
     <label for="withheld">מס הכנסה שנוכה בשנה <span class="hint">(סכום מכל טופסי 106: שדה 042)</span></label>
-    <input id="withheld" type="number" min="0" inputmode="numeric" placeholder="למשל 3200" required>
+    <input id="withheld" type="number" min="0" step="any" inputmode="numeric" placeholder="למשל 3200" required>
 
     <label class="check"><input type="checkbox" id="teen"> הייתי בגיל 16–18 בשנה הזו</label>
     <label class="check"><input type="checkbox" id="isSoldier"> השתחררתי משירות צבאי או לאומי ב-3 השנים שלפני כן או במהלכה</label>
@@ -71,7 +76,7 @@
       <label class="check"><input type="checkbox" id="ddef"> (סיום 2014–2022) בחרתי לדחות את הנקודה בשנה</label>
     </div>
     <label for="don">תרומות למוסד מוכר (סעיף 46) בשנה <span class="hint">(רק עם קבלה. אפשר להשאיר ריק)</span></label>
-    <input id="don" type="number" min="0" inputmode="numeric" placeholder="0">
+    <input id="don" type="number" min="0" step="any" inputmode="numeric" placeholder="0">
     <button type="submit">חשב</button>
   </form>
 
@@ -79,6 +84,30 @@
 </main>
 <script type="module">
   import { estimateRefund } from './refund.js';
+  import { itemsToLines, parse106, combine106 } from './form106.js';
+  document.getElementById('pdf106').addEventListener('change', async e => {
+    const msg = document.getElementById('pdfmsg');
+    const files = [...e.target.files]; if (!files.length) return;
+    try {
+      // Dev setup: pdf.js from node_modules (npm install pdfjs-dist@4). A product would bundle it.
+      const pdfjs = await import('./node_modules/pdfjs-dist/build/pdf.min.mjs');
+      pdfjs.GlobalWorkerOptions.workerSrc = './node_modules/pdfjs-dist/build/pdf.worker.min.mjs';
+      const results = [];
+      for (const file of files) {
+        const doc = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+        const items = [];
+        for (let i = 1; i <= doc.numPages; i++) items.push(...(await (await doc.getPage(i)).getTextContent()).items);
+        results.push({ name: file.name, ...parse106(itemsToLines(items)) });
+      }
+      const s = combine106(results);
+      const set = (id, v) => { document.getElementById(id).value = v === null ? '' : Math.round(v * 100) / 100; };
+      if (s.year && [...document.getElementById('year').options].some(o => o.value == s.year)) document.getElementById('year').value = s.year;
+      set('income', s.salary); set('withheld', s.taxWithheld); set('don', s.donations || null);
+      msg.textContent = `נקראו ${files.length} טפסים. ` + (s.salary !== null ? 'מילאנו את הסכומים (סך הכול מכל הטפסים). בדוק אותם מול הטפסים. ' : '') + s.warnings.join(' ');
+    } catch (err) {
+      msg.textContent = 'לא הצלחנו לקרוא את הקובץ. אפשר להקליד את המספרים ידנית.';
+    }
+  });
   const $ = id => document.getElementById(id);
   const fmt = n => n.toLocaleString('he-IL', { maximumFractionDigits: 0 }) + ' ₪';
   $('isSoldier').addEventListener('change', e => { $('soldier').style.display = e.target.checked ? 'block' : 'none'; });
