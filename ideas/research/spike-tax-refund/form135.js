@@ -6,9 +6,15 @@
 // in most places, but its screens were NOT seen (needs the owner's login).
 // NOT tax advice.
 //
-// Column: the form has two columns, "בן הזוג הרשום" and "בן/בת הזוג". For a
-// single filer, everything goes in the registered-spouse column; the first code
-// of each pair below is that column (158 vs 172 etc. - see README caveat).
+// Column: the form has two columns, "בן הזוג הרשום" (right) and "בן/בת הזוג"
+// (left). A single filer uses the registered-spouse column. Which code of each
+// pair (158/172, 045/086, 037/237, 024/124, 224/324, 181/182) is which column is
+// NOT stated in any source read, so we show the pair as printed.
+// Run 6 second source: Tax Authority booklet "דע זכויותיך וחובותיך" 2024
+// (capitax.co.il/Attachments/da_2024.pdf), chapter ד: 042 confirmed; 024/124 =
+// months of service and 224/324 = discharge date as MMYYYY (example "082021");
+// 181/182 = degree code + completion year (code 1 = first degree); bank details
+// have no field number and the account must be in the registered spouse's name.
 
 export const FORM135_SOURCE = 'https://www.gov.il/BlobFolder/service/itc135/he/Service_Pages_Income_tax_annual-report-2026_itc135-2025.pdf';
 
@@ -17,18 +23,18 @@ export const FORM135_SOURCE = 'https://www.gov.il/BlobFolder/service/itc135/he/S
 export function form135Rows(p) {
   const rows = [];
   const add = (code, section, label, value, from, extra = {}) => rows.push({ code, section, label, value, from, ...extra });
-  add('020', 'ח.33', 'תושב/ת ישראל (נקודות זיכוי)', 'לסמן', 'כל תושב');
-  if (p.salary > 0) add('158', 'ג.3', 'הכנסה ממשכורת / משכר עבודה', round(p.salary), 'טופס 106, שדה 158 או 172 (סכום מכל הטפסים)', { verify: true });
-  if (p.pension > 0) add('045', 'ט.46', 'הפקדה לקצבה כ"עמית שכיר"', round(p.pension), 'טופס 106, שדה 045 או 086 (אותו מספר כמו בטופס)', { verify: true });
-  if (p.donations > 0) add('037', 'ט.49', 'תרומות למוסדות ציבור', round(p.donations), 'טופס 106 (037/237) או קבלות. בהגשה מקוונת נמשך אוטומטית ממערכת התרומות');
+  add('020', 'ח.33', 'תושב/ת ישראל (נקודות זיכוי)', 'לסמן', 'כל תושב', { verify: true });
+  if (p.salary > 0) add('158/172', 'ג.3', 'הכנסה ממשכורת / משכר עבודה', round(p.salary), 'טופס 106, שדה 158 או 172 (סכום מכל הטפסים)', { verify: false });
+  if (p.pension > 0) add('045/086', 'ט.46', 'הפקדה לקצבה כ"עמית שכיר"', round(p.pension), 'טופס 106, שדה 045/086 (אותו מספר כמו בטופס)');
+  if (p.donations > 0) add('037/237', 'ט.49', 'תרומות למוסדות ציבור', round(p.donations), 'טופס 106 (037/237) או קבלות. בהגשה מקוונת נמשך אוטומטית ממערכת התרומות');
   if (p.soldier && p.soldier.serviceMonths > 0) {
-    add('024', 'ח.42', 'חייל/ת משוחרר/ת: חודשי שירות סדיר', p.soldier.serviceMonths, 'תעודת שחרור (כולל שירות לאומי)', { verify: true });
+    add('024/124', 'ח.42', 'חייל/ת משוחרר/ת: חודשי שירות סדיר', p.soldier.serviceMonths, 'תעודת שחרור (כולל שירות לאומי)');
     const mm = String(p.soldier.dischargeMonth || 1).padStart(2, '0');
-    add('224', 'ח.42', 'חייל/ת משוחרר/ת: תאריך שחרור', `${mm}/${p.soldier.dischargeYear}`, 'תעודת שחרור', { verify: true });
+    add('224/324', 'ח.42', 'חייל/ת משוחרר/ת: חודש ושנת שחרור (6 ספרות)', `${mm}${p.soldier.dischargeYear}`, 'תעודת שחרור. בדוגמה של רשות המסים: 082021');
   }
-  if (p.degree && p.degree.endYear) add('181', 'ח.43', 'סיום תואר אקדמי: שנת סיום', p.degree.endYear, 'צריך לצרף טופס 119 מהמוסד', { verify: true });
+  if (p.degree && p.degree.endYear) add('181/182', 'ח.43', 'סיום לימודים: קוד ושנת סיום', `קוד 1, ${p.degree.endYear}`, 'קוד 1 = תואר ראשון. צריך לצרף טופס 119 מהמוסד');
   if (p.taxWithheld > 0) add('042', 'י.54', 'מס הכנסה שנוכה במקור ממשכורת', round(p.taxWithheld), 'טופס 106, שדה 042 (סכום מכל הטפסים)');
-  add('277/278', 'פרטי בנק', 'קוד בנק, סניף ומספר חשבון', 'למלא', 'חשבון על שמך + צילום צ\'ק או אישור בנק', { verify: true });
+  add('—', 'פרטי בנק', 'סניף, מספר חשבון ושם בעל החשבון (בלי מספר שדה)', 'למלא', 'חשבון על שם בן הזוג הרשום (אצל רווק/ה: על שמך) + צילום צ\'ק או אישור בנק');
   return rows;
 }
 
