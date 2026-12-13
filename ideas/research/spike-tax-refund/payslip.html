@@ -25,6 +25,12 @@
   table { width:100%; border-collapse:collapse; font-size:.95rem; }
   td { padding:6px 0; border-bottom:1px solid var(--line); } td:last-child { text-align:left; }
   ul.w { color:var(--muted); font-size:.85rem; padding-inline-start:18px; }
+  fieldset { border:0; padding:0; margin:0; } legend { font-weight:700; font-size:1.1rem; padding:0; }
+  .steps { display:flex; gap:4px; list-style:none; padding:0; margin:0 0 12px; font-size:.8rem; color:var(--muted); counter-reset:s; }
+  .steps li { flex:1; text-align:center; border-bottom:3px solid var(--line); padding-bottom:4px; }
+  .steps li.on { color:var(--ink); border-color:var(--accent); font-weight:600; } .steps li.done { border-color:#9bbcf5; }
+  .nav { display:flex; gap:8px; } .nav button { flex:1; } button.sec { background:#e8ecf3; color:var(--ink); }
+  .err { color:#b3261e; font-size:.9rem; }
   .draft { background:#fff4ce; border:1px solid #f0d58a; padding:8px 12px; border-radius:8px; font-size:.85rem; margin-bottom:16px; }
 </style>
 </head>
@@ -33,48 +39,81 @@
   <div class="draft">טיוטת מחקר. לא פורסם. מידע כללי, לא ייעוץ משפטי. הנתונים לא יוצאים מהדפדפן.</div>
   <h1>האם משלמים לי כמו שצריך?</h1>
   <p class="sub">בדיקה מהירה של התלוש לעובדים צעירים. צריך את התלוש של החודש. <a href="index.html">ולבדיקת החזר מס</a></p>
-  <form id="f" class="card">
-    <div class="row">
-      <div><label for="month">חודש התלוש</label><input id="month" type="month" value="2026-08" required></div>
-      <div><label for="bdate">תאריך לידה</label><input id="bdate" type="date" required></div>
+  <form id="f" class="card" novalidate>
+    <ol class="steps" id="steps"><li>שכר</li><li>שעות</li><li>נסיעות</li><li>ותק ופנסיה</li><li>מחלה וחגים</li></ol>
+    <fieldset data-step="0">
+      <legend>1. השכר בחודש הזה</legend>
+      <div class="row">
+        <div><label for="month">חודש התלוש</label><input id="month" type="month" value="2026-08" required></div>
+        <div><label for="bdate">תאריך לידה</label><input id="bdate" type="date" required></div>
+      </div>
+      <div class="row">
+        <div><label for="hours">שעות עבודה בחודש <span class="hint">(בלי שעות נוספות)</span></label><input id="hours" type="number" min="0" step="0.25" placeholder="80" required></div>
+        <div><label for="pay">שכר בסיס לשעות האלה <span class="hint">(בלי נסיעות ותוספות)</span></label><input id="pay" type="number" min="0" step="0.01" placeholder="2240" required></div>
+      </div>
+      <div class="row">
+        <div><label for="gender">מין <span class="hint">(לפנסיה)</span></label><select id="gender"><option value="">לא חובה</option><option value="m">זכר</option><option value="f">נקבה</option></select></div>
+        <div><label for="hbefore">שעות לפני יום ההולדת <span class="hint">(רק אם היה החודש)</span></label><input id="hbefore" type="number" min="0" step="0.25"></div>
+      </div>
+      <label class="check"><input type="checkbox" id="appr"> אני חניך/ה (לומד/ת מקצוע תוך כדי עבודה בפיקוח, מתחת ל-18)</label>
+      <p class="err" id="err0" hidden>צריך למלא חודש, תאריך לידה, שעות ושכר.</p>
+    </fieldset>
+    <fieldset data-step="1" hidden>
+      <legend>2. שעות <span class="hint">(הכול לא חובה)</span></legend>
+      <div class="row">
+        <div><label for="day">הכי הרבה שעות ביום אחד</label><input id="day" type="number" min="0" max="24" step="0.25" placeholder="8"></div>
+        <div><label for="week">הכי הרבה שעות בשבוע אחד</label><input id="week" type="number" min="0" max="100" step="0.25" placeholder="30"></div>
+      </div>
+      <div class="row">
+        <div><label for="prerest">שעות ביום שלפני המנוחה <span class="hint">(בדרך כלל שישי)</span></label><input id="prerest" type="number" min="0" max="24" step="0.25"></div>
+        <div><label for="end">הכי מאוחר שסיימת משמרת</label><input id="end" type="time"></div>
+      </div>
+      <label for="brk">כמה דקות הפסקה קיבלת ביום הארוך</label><input id="brk" type="number" min="0" max="300">
+      <label class="check"><input type="checkbox" id="five"> במקום העבודה עובדים 5 ימים בשבוע</label>
+      <label class="check"><input type="checkbox" id="restday"> עבדתי ביום המנוחה השבועי (שבת)</label>
+      <label class="check"><input type="checkbox" id="hol"> זה היה בחופש מבית הספר</label>
+    </fieldset>
+    <fieldset data-step="2" hidden>
+      <legend>3. נסיעות <span class="hint">(לא חובה)</span></legend>
+      <div class="row">
+        <div><label for="days">ימים שהגעת לעבודה</label><input id="days" type="number" min="0" max="31" placeholder="10"></div>
+        <div><label for="tpaid">נסיעות שקיבלת בתלוש</label><input id="tpaid" type="number" min="0" step="0.01" placeholder="0"></div>
+      </div>
+      <label for="fare">כמה עולה לך נסיעה הלוך-חזור ביום</label>
+      <input id="fare" type="number" min="0" step="0.1" placeholder="11">
+      <label class="check"><input type="checkbox" id="inwage"> אמרו לי שהנסיעות "כלולות בשכר"</label>
+      <label class="check"><input type="checkbox" id="signed"> חתמתי על זה לפני שהתחלתי לעבוד</label>
+    </fieldset>
+    <fieldset data-step="3" hidden>
+      <legend>4. ותק, פנסיה וחופשה <span class="hint">(לא חובה)</span></legend>
+      <div class="row">
+        <div><label for="months">כמה חודשים אתה עובד שם</label><input id="months" type="number" min="0" max="600"></div>
+        <div><label for="pens">ניכוי לפנסיה בתלוש</label><input id="pens" type="number" min="0" step="0.01" placeholder="0"></div>
+      </div>
+      <label class="check"><input type="checkbox" id="hadpens"> הייתה לי קרן פנסיה פעילה בעבודה קודמת</label>
+      <label class="check"><input type="checkbox" id="short"> עבודה זמנית (פחות מ-75 ימים) בשכר שעתי</label>
+      <label for="vac">תשלום חופשה בתלוש <span class="hint">(רק לעבודה זמנית)</span></label><input id="vac" type="number" min="0" step="0.01" placeholder="0">
+    </fieldset>
+    <fieldset data-step="4" hidden>
+      <legend>5. מחלה וחגים <span class="hint">(רק אם היו החודש)</span></legend>
+      <label for="avgday">כמה שעות יש לך ביום עבודה רגיל <span class="hint">(לחישוב יום מחלה או חג)</span></label><input id="avgday" type="number" min="0" max="24" step="0.25" placeholder="6">
+      <div class="row">
+        <div><label for="sickdays">ימי מחלה רצופים</label><input id="sickdays" type="number" min="0" max="60"></div>
+        <div><label for="sickpaid">דמי מחלה בתלוש</label><input id="sickpaid" type="number" min="0" step="0.01" placeholder="0"></div>
+      </div>
+      <label for="sickbal">יתרת ימי מחלה לפני המחלה <span class="hint">(מופיעה בתלוש; לא חובה)</span></label><input id="sickbal" type="number" min="0" max="90" step="0.01">
+      <label class="check"><input type="checkbox" id="sickcert"> נתתי למעסיק אישור מחלה מרופא</label>
+      <div class="row">
+        <div><label for="holdays">ימי חג שבהם הייתי אמור לעבוד <span class="hint">(ולא עבדתי בגלל החג)</span></label><input id="holdays" type="number" min="0" max="10"></div>
+        <div><label for="holpaid">דמי חגים בתלוש</label><input id="holpaid" type="number" min="0" step="0.01" placeholder="0"></div>
+      </div>
+      <label class="check"><input type="checkbox" id="holaround" checked> עבדתי ביום שלפני החג וביום שאחריו (או שהמעסיק הסכים שלא אבוא)</label>
+    </fieldset>
+    <div class="nav">
+      <button type="button" id="back" class="sec" hidden>הקודם</button>
+      <button type="button" id="next">הבא</button>
+      <button type="submit" id="go">בדוק עכשיו</button>
     </div>
-    <div class="row">
-      <div><label for="gender">מין <span class="hint">(לפנסיה)</span></label><select id="gender"><option value="">לא חובה</option><option value="m">זכר</option><option value="f">נקבה</option></select></div>
-      <div><label for="hbefore">שעות לפני יום ההולדת <span class="hint">(רק אם היה החודש)</span></label><input id="hbefore" type="number" min="0" step="0.25"></div>
-    </div>
-    <div class="row">
-      <div><label for="hours">שעות עבודה בחודש <span class="hint">(בלי שעות נוספות)</span></label><input id="hours" type="number" min="0" step="0.25" placeholder="80" required></div>
-      <div><label for="pay">שכר בסיס לשעות האלה <span class="hint">(בלי נסיעות ותוספות)</span></label><input id="pay" type="number" min="0" placeholder="2240" required></div>
-    </div>
-    <div class="row">
-      <div><label for="day">הכי הרבה שעות ביום אחד</label><input id="day" type="number" min="0" max="24" placeholder="8"></div>
-      <div><label for="week">הכי הרבה שעות בשבוע אחד</label><input id="week" type="number" min="0" max="100" placeholder="30"></div>
-    </div>
-    <div class="row">
-      <div><label for="prerest">שעות ביום שלפני המנוחה <span class="hint">(בדרך כלל שישי)</span></label><input id="prerest" type="number" min="0" max="24"></div>
-      <div><label for="end">הכי מאוחר שסיימת משמרת</label><input id="end" type="time"></div>
-    </div>
-    <label for="brk">כמה דקות הפסקה קיבלת ביום הארוך <span class="hint">(לא חובה)</span></label><input id="brk" type="number" min="0" max="300">
-    <label class="check"><input type="checkbox" id="five"> במקום העבודה עובדים 5 ימים בשבוע</label>
-    <label class="check"><input type="checkbox" id="restday"> עבדתי ביום המנוחה השבועי (שבת)</label>
-    <label class="check"><input type="checkbox" id="hol"> זה היה בחופש מבית הספר</label>
-    <div class="row">
-      <div><label for="days">ימים שהגעת לעבודה</label><input id="days" type="number" min="0" max="31" placeholder="10"></div>
-      <div><label for="tpaid">נסיעות שקיבלת בתלוש</label><input id="tpaid" type="number" min="0" placeholder="0"></div>
-    </div>
-    <label for="fare">כמה עולה לך נסיעה הלוך-חזור ביום <span class="hint">(לא חובה)</span></label>
-    <input id="fare" type="number" min="0" step="0.1" placeholder="11">
-    <label class="check"><input type="checkbox" id="inwage"> אמרו לי שהנסיעות "כלולות בשכר"</label>
-    <label class="check"><input type="checkbox" id="signed"> חתמתי על זה לפני שהתחלתי לעבוד</label>
-    <div class="row">
-      <div><label for="months">כמה חודשים אתה עובד שם</label><input id="months" type="number" min="0" max="600"></div>
-      <div><label for="pens">ניכוי לפנסיה בתלוש</label><input id="pens" type="number" min="0" placeholder="0"></div>
-    </div>
-    <label class="check"><input type="checkbox" id="hadpens"> הייתה לי קרן פנסיה פעילה בעבודה קודמת</label>
-    <label class="check"><input type="checkbox" id="short"> עבודה זמנית (פחות מ-75 ימים) בשכר שעתי</label>
-    <label for="vac">תשלום חופשה בתלוש <span class="hint">(רק לעבודה זמנית)</span></label><input id="vac" type="number" min="0" placeholder="0">
-    <label class="check"><input type="checkbox" id="appr"> אני חניך/ה (לומד/ת מקצוע תוך כדי עבודה בפיקוח, מתחת ל-18)</label>
-    <button type="submit">בדוק</button>
   </form>
   <section id="out" class="card" hidden></section>
 </main>
@@ -82,8 +121,29 @@
   import { checkPayslip } from './payslip.js';
   const $ = id => document.getElementById(id);
   const fmt = n => n.toLocaleString('he-IL', { maximumFractionDigits: 2 }) + ' ₪';
+  const steps = [...document.querySelectorAll('fieldset[data-step]')];
+  let cur = 0;
+  function show(i) {
+    cur = i;
+    steps.forEach((f, k) => { f.hidden = k !== i; });
+    [...$('steps').children].forEach((li, k) => { li.className = k === i ? 'on' : (k < i ? 'done' : ''); });
+    $('back').hidden = i === 0;
+    $('next').hidden = i === steps.length - 1;
+  }
+  function step0ok() {
+    const ok = ['month', 'bdate', 'hours', 'pay'].every(id => $(id).value !== '');
+    $('err0').hidden = ok;
+    return ok;
+  }
+  $('next').addEventListener('click', () => { if (cur === 0 && !step0ok()) return; show(cur + 1); });
+  $('back').addEventListener('click', () => show(cur - 1));
+  [...$('steps').children].forEach((li, k) => li.addEventListener('click', () => { if (k === 0 || step0ok()) show(k); }));
+  show(0);
   $('f').addEventListener('submit', e => {
     e.preventDefault();
+    if (!step0ok()) { show(0); return; }
+    const hourly = Number($('hours').value) > 0 ? Number($('pay').value) / Number($('hours').value) : 0;
+    const avgDay = Number($('avgday').value) || 0;
     const r = checkPayslip({ month: $('month').value, birthDate: $('bdate').value, hours: Number($('hours').value),
       basePay: Number($('pay').value), apprentice: $('appr').checked,
       hoursBeforeBirthday: $('hbefore').value === '' ? undefined : Number($('hbefore').value),
@@ -94,7 +154,11 @@
       hadPensionBefore: $('hadpens').checked, pensionDeducted: Number($('pens').value) || 0,
       shortTerm: $('short').checked, vacationPay: Number($('vac').value) || 0,
       travel: { workDays: Number($('days').value) || 0, paid: Number($('tpaid').value) || 0,
-        farePerDay: Number($('fare').value) || 0, inWage: $('inwage').checked, signedBeforeStart: $('signed').checked } });
+        farePerDay: Number($('fare').value) || 0, inWage: $('inwage').checked, signedBeforeStart: $('signed').checked },
+      sick: { days: Number($('sickdays').value) || 0, dailyWage: hourly * avgDay, paid: Number($('sickpaid').value) || 0,
+        certificate: $('sickcert').checked, balance: $('sickbal').value === '' ? undefined : Number($('sickbal').value) },
+      holiday: { days: Number($('holdays').value) || 0, avgDayHours: avgDay, hourly, paid: Number($('holpaid').value) || 0,
+        workedAround: $('holaround').checked } });
     const head = r.issues.length
       ? `<div class="big warn">כדאי לבדוק</div>` + (r.shortfall > 0 ? `<div>לפי ההערכה חסרים לך <b>${fmt(r.shortfall)}</b> בחודש הזה.</div>` : '')
       : `<div class="big ok">נראה תקין</div>`;

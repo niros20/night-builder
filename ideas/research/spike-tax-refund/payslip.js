@@ -222,10 +222,78 @@ export function recreationEstimate({ age, monthsEmployed, avgMonthlyHours, month
   return { days: recreationDays(year), fraction: round2(fraction), rate, amount: round2(recreationDays(year) * fraction * rate) };
 }
 
+// Sick pay (Kol Zchut "ימי מחלה"): all employees, no seniority. Accrue 1.5 days
+// per full month (part-time: 1.5 x days worked / 21.66 in a 5-day workplace,
+// / 25 in a 6-day one), up to 90. Per sick episode: day 1 unpaid, days 2-3 at
+// 50%, day 4 on at 100%, only for days covered by the balance and only with a
+// medical certificate. Nothing youth-specific in the source.
+// sick = { days, dailyWage, paid, certificate, balance? }
+export function sickAccrual(daysWorked, fiveDayWeek = true) {
+  return round2(Math.min(1.5, 1.5 * Number(daysWorked) / (fiveDayWeek ? 21.66 : 25)));
+}
+export function sickPayDue(days, dailyWage, balance = Infinity) {
+  // Day 1 unpaid. Day d (d >= 2) is paid only if covered by the balance. Whether
+  // the unpaid first day also uses the balance is not stated in the source; we
+  // assume it does not (the more generous reading), see README.
+  let due = 0;
+  for (let d = 2; d <= Number(days); d++) {
+    if (d - 1 > balance) break;
+    due += (d <= 3 ? 0.5 : 1) * dailyWage;
+  }
+  return round2(due);
+}
+export function checkSick(sick) {
+  const issues = [], notes = [];
+  if (!sick || !(Number(sick.days) > 0)) return { issues, notes, expected: null };
+  const wage = Number(sick.dailyWage) || 0;
+  const balance = sick.balance === undefined || sick.balance === '' || sick.balance === null ? Infinity : Number(sick.balance);
+  if (!sick.certificate) {
+    notes.push('דמי מחלה מגיעים רק אם נתת למעסיק אישור מחלה מרופא. אפשר להביא אותו גם עכשיו.');
+    return { issues, notes, expected: null };
+  }
+  const expected = sickPayDue(sick.days, wage, balance);
+  const paid = Number(sick.paid) || 0;
+  if (wage > 0 && paid + 0.5 < expected) {
+    issues.push({ code: 'sick_pay', text: `על ${sick.days} ימי מחלה רצופים מגיע בערך ${expected} ₪: היום הראשון בלי תשלום, השני והשלישי 50%, ומהרביעי 100%. בתלוש ${paid} ₪.` });
+  }
+  if (Number.isFinite(balance) && Number(sick.days) - 1 > balance) notes.push(`לפי היתרה שהכנסת (${balance} ימים) לא כל הימים מכוסים. צוברים 1.5 ימים בכל חודש מלא, עד 90.`);
+  notes.push('אם יש הסכם קיבוצי במקום העבודה, לפעמים משלמים מלא כבר מהיום הראשון.');
+  return { issues, notes, expected };
+}
+
+// Holiday pay (Kol Zchut "דמי חגים"): only for workers not paid monthly
+// (hourly/daily). Conditions: 3 months at the workplace, would have worked that
+// day but did not because of the holiday, and worked the day before and after
+// (or was absent with the employer's consent). A holiday on Friday/Saturday
+// usually does not count unless the place works those days. Amount: like a
+// regular day = average daily hours x hourly wage, without travel. Part-time
+// does not matter. Nothing youth-specific in the source.
+// holiday = { days, avgDayHours, hourly, paid, workedAround }
+export function checkHoliday(holiday, monthsEmployed) {
+  const issues = [], notes = [];
+  if (!holiday || !(Number(holiday.days) > 0)) return { issues, notes, expected: null };
+  const m = Number(monthsEmployed);
+  if (monthsEmployed !== undefined && monthsEmployed !== '' && monthsEmployed !== null && m < 3) {
+    notes.push('דמי חגים מגיעים רק אחרי 3 חודשי עבודה באותו מקום.');
+    return { issues, notes, expected: null };
+  }
+  if (holiday.workedAround === false) {
+    notes.push('דמי חגים מגיעים רק אם עבדת יום לפני החג ויום אחריו (או שהמעסיק הסכים שלא תבוא).');
+    return { issues, notes, expected: null };
+  }
+  const expected = round2(Number(holiday.days) * (Number(holiday.avgDayHours) || 0) * (Number(holiday.hourly) || 0));
+  const paid = Number(holiday.paid) || 0;
+  if (expected > 0 && paid + 0.5 < expected) {
+    issues.push({ code: 'holiday_pay', text: `על ${holiday.days} ימי חג שבהם היית אמור לעבוד מגיע בערך ${expected} ₪ (ממוצע שעות ביום × שכר לשעה, בלי נסיעות). בתלוש ${paid} ₪.` });
+  }
+  notes.push('חג שיוצא בשישי או בשבת בדרך כלל לא מזכה, אלא אם במקום עובדים בימים האלה.');
+  return { issues, notes, expected };
+}
+
 // slip = { month: 'YYYY-MM', age | birthDate, hours, basePay, apprentice?,
 //   hoursBeforeBirthday?, maxDayHours?, maxWeekHours?, fiveDayWeek?,
 //   maxHoursBeforeRest?, breakMinutes?, workedOnRestDay?, latestEnd?, schoolHoliday?, travel?,
-//   shortTerm?, vacationPay?, gender?, monthsEmployed?, hadPensionBefore?, pensionDeducted? }
+//   shortTerm?, vacationPay?, gender?, monthsEmployed?, hadPensionBefore?, pensionDeducted?, sick?, holiday? }
 // basePay: wage for those hours, without travel, overtime or bonuses.
 export function checkPayslip(slip) {
   const issues = [], notes = [];
@@ -247,7 +315,7 @@ export function checkPayslip(slip) {
     notes.push(`החודש היה לך יום הולדת (${mm.split.day} בחודש). עד אז המינימום ${mm.split.minBefore} ₪ לשעה, ומאז ${mm.split.minAfter} ₪.${mm.split.estimated ? ' חילקנו את השעות לפי ימים בחודש; אם תכניס כמה שעות עבדת לפני יום ההולדת, החישוב יהיה מדויק.' : ''}`);
   }
   if (age < 18) notes.push('מתחת לגיל 18 אסור לנכות מהשכר ביטוח לאומי ודמי בריאות.');
-  for (const part of [checkYouthHours(slip, age), checkNight(slip, age), checkTravel(slip.travel, below), checkShortTermVacation(slip, age), checkPension(slip, age)]) {
+  for (const part of [checkYouthHours(slip, age), checkNight(slip, age), checkTravel(slip.travel, below), checkShortTermVacation(slip, age), checkPension(slip, age), checkSick(slip.sick), checkHoliday(slip.holiday, slip.monthsEmployed)]) {
     issues.push(...part.issues); notes.push(...part.notes);
   }
   const rec = recreationEstimate({ age, monthsEmployed: slip.monthsEmployed, avgMonthlyHours: hours, month: slip.month });

@@ -169,3 +169,30 @@ test('recreation pay: after a full year, proportional, Kol Zchut youth example',
   const r = checkPayslip({ month: '2026-08', age: 17, hours: 86.5, basePay: 2700, monthsEmployed: 14 });
   assert.ok(r.notes.some(n => n.includes('דמי הבראה')));
 });
+
+test('sick pay: day 1 unpaid, days 2-3 at 50%, day 4+ full, needs certificate and balance', async () => {
+  const { sickPayDue, sickAccrual } = await import('../payslip.js');
+  assert.equal(sickPayDue(1, 300), 0);
+  assert.equal(sickPayDue(3, 300), 300);
+  assert.equal(sickPayDue(5, 300), 900);
+  assert.equal(sickPayDue(5, 300, 2), 300); // only days 2-3 covered
+  assert.equal(sickAccrual(21.66), 1.5);
+  assert.equal(sickAccrual(10), 0.69); // Kol Zchut example
+  assert.equal(sickAccrual(10, false), 0.6);
+  const s = { month: '2026-08', age: 17, hours: 80, basePay: 2500 };
+  assert.ok(checkPayslip({ ...s, sick: { days: 4, dailyWage: 250, paid: 0, certificate: true } }).issues.some(i => i.code === 'sick_pay'));
+  assert.ok(!checkPayslip({ ...s, sick: { days: 4, dailyWage: 250, paid: 500, certificate: true } }).issues.some(i => i.code === 'sick_pay'));
+  const noCert = checkPayslip({ ...s, sick: { days: 4, dailyWage: 250, paid: 0, certificate: false } });
+  assert.ok(!noCert.issues.some(i => i.code === 'sick_pay'));
+  assert.ok(noCert.notes.some(n => n.includes('אישור מחלה')));
+});
+
+test('holiday pay: hourly worker after 3 months, worked around the holiday', () => {
+  const s = { month: '2026-09', age: 17, hours: 80, basePay: 2500, monthsEmployed: 5 };
+  // Kol Zchut example scale: 40/hour x 7.5 hours = 300 per day
+  const r = checkPayslip({ ...s, holiday: { days: 2, avgDayHours: 7.5, hourly: 40, paid: 0, workedAround: true } });
+  assert.ok(r.issues.some(i => i.code === 'holiday_pay' && i.text.includes('600')));
+  assert.ok(!checkPayslip({ ...s, holiday: { days: 2, avgDayHours: 7.5, hourly: 40, paid: 600, workedAround: true } }).issues.some(i => i.code === 'holiday_pay'));
+  assert.ok(!checkPayslip({ ...s, monthsEmployed: 2, holiday: { days: 2, avgDayHours: 7.5, hourly: 40, paid: 0 } }).issues.some(i => i.code === 'holiday_pay'));
+  assert.ok(!checkPayslip({ ...s, holiday: { days: 1, avgDayHours: 5, hourly: 40, paid: 0, workedAround: false } }).issues.some(i => i.code === 'holiday_pay'));
+});
