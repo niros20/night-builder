@@ -51,3 +51,10 @@
 - https://paddle.com/help/start/intro-to-paddle/what-am-i-not-allowed-to-sell-on-paddle
 - https://www.jotform.com/answers/39661181-i-would-like-to-add-grow-hyp-or-transzila-as-payment-options
 - https://danielmashkov.com/insights/israeli-payment-gateways-comparison
+
+## עדכון ריצה 6 (13.12.2026): הפער עדיין פתוח
+- **Base44:** ההסרה של Tranzila ו-Max by Hyp מאוגוסט 2026 **עדיין בתוקף** ("As of August 2026, Tranzila and Max by Hyp are unavailable as built-in payment providers"). ההמלצה עדיין "לבקש מצ'אט ה-AI לחבר ספק". מאמר העזרה של Wix עדיין מציג את Tranzila כזמין, כלומר הוא לא מעודכן. אנשים יתבלבלו.
+- **"Base44 Payments" (סליקה של Wix):** רק ל-13 מדינות, **ישראל לא ביניהן**, ובשאלות הנפוצות כתוב שהוא מיועד לעסקים בארה"ב. ביטול, השהיה וחידוש מנויים נוספו רק לאפליקציות מ-17.11.2026. אין חשבונית מס ישראלית, רק קובץ CSV.
+- **Stripe:** משרת ה-Country Manager שפורסמה באוקטובר מסומנת עכשיו "Role no longer open" (עותק מ-3.12.2026; הדף לא מראה מיקום, אז לא בטוח שזו המשרה של ישראל). אם זו היא, הגיוס הסתיים, וזה **מקרב את הסיכון** ש-Stripe תגיע. עדיין אין תאריך השקה.
+- **מסקנה:** "למה עכשיו" של רעיון 6 עדיין נכון, אבל החלון עלול להיות קצר יותר ממה שהערכנו. החלק שלא ייעלם גם עם Stripe הוא **חשבונית מס ישראלית + פתיחה וסגירה של גישה**.
+- מקורות: https://docs.base44.com/Setting-up-your-app/accepting-payments-israel , https://docs.base44.com/he/Setting-up-your-app/setting-up-wix-payments , https://support.wix.com/en/article/base44-payments-accepting-payments-in-israel , https://stripe.com/careers/listing/country-manager/8267857
