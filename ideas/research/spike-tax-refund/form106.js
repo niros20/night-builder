@@ -71,11 +71,11 @@ export function parse106(lines) {
 
 // Several 106 forms (one per employer) for the same year: sum the amounts.
 export function combine106(results) {
-  const out = { year: null, salary: null, taxWithheld: null, donations: null, warnings: [] };
+  const out = { year: null, salary: null, taxWithheld: null, donations: null, pension: null, warnings: [] };
   const years = new Set(results.map(r => r.year).filter(Boolean));
   if (years.size > 1) out.warnings.push(`הטפסים משנים שונות (${[...years].join(', ')}). צריך לחשב כל שנה בנפרד.`);
   out.year = years.size === 1 ? [...years][0] : null;
-  for (const f of ['salary', 'taxWithheld', 'donations']) {
+  for (const f of ['salary', 'taxWithheld', 'donations', 'pension']) {
     const vals = results.map(r => r[f]).filter(v => v !== null);
     out[f] = vals.length ? Math.round(vals.reduce((a, b) => a + b, 0) * 100) / 100 : null;
   }

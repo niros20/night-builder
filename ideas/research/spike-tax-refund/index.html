@@ -77,6 +77,8 @@
     </div>
     <label for="don">תרומות למוסד מוכר (סעיף 46) בשנה <span class="hint">(רק עם קבלה. אפשר להשאיר ריק)</span></label>
     <input id="don" type="number" min="0" step="any" inputmode="numeric" placeholder="0">
+    <label for="pens">הפקדה שלך לפנסיה <span class="hint">(טופס 106, שדה 045 או 086; לא משנה את ההערכה, רק לטבלת טופס 135)</span></label>
+    <input id="pens" type="number" min="0" step="any" inputmode="numeric" placeholder="0">
     <button type="submit">חשב</button>
   </form>
 
@@ -85,6 +87,7 @@
 <script type="module">
   import { estimateRefund } from './refund.js';
   import { itemsToLines, parse106, combine106 } from './form106.js';
+  import { form135Rows, attachments, FORM135_SOURCE } from './form135.js';
   document.getElementById('pdf106').addEventListener('change', async e => {
     const msg = document.getElementById('pdfmsg');
     const files = [...e.target.files]; if (!files.length) return;
@@ -102,7 +105,7 @@
       const s = combine106(results);
       const set = (id, v) => { document.getElementById(id).value = v === null ? '' : Math.round(v * 100) / 100; };
       if (s.year && [...document.getElementById('year').options].some(o => o.value == s.year)) document.getElementById('year').value = s.year;
-      set('income', s.salary); set('withheld', s.taxWithheld); set('don', s.donations || null);
+      set('income', s.salary); set('withheld', s.taxWithheld); set('don', s.donations || null); set('pens', s.pension || null);
       msg.textContent = `נקראו ${files.length} טפסים. ` + (s.salary !== null ? 'מילאנו את הסכומים (סך הכול מכל הטפסים). בדוק אותם מול הטפסים. ' : '') + s.warnings.join(' ');
     } catch (err) {
       msg.textContent = 'לא הצלחנו לקרוא את הקובץ. אפשר להקליד את המספרים ידנית.';
@@ -112,6 +115,16 @@
   const fmt = n => n.toLocaleString('he-IL', { maximumFractionDigits: 0 }) + ' ₪';
   $('isSoldier').addEventListener('change', e => { $('soldier').style.display = e.target.checked ? 'block' : 'none'; });
   $('hasDegree').addEventListener('change', e => { $('degree').style.display = e.target.checked ? 'block' : 'none'; });
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  function table135(p) {
+    const q = { salary: p.taxableIncome, taxWithheld: p.taxWithheld, pension: Number($('pens').value) || 0, donations: p.donations,
+      soldier: p.soldier, degree: p.degree };
+    const rows = form135Rows(q).map(r => `<tr><td><b>${esc(r.code)}</b>${r.verify ? ' *' : ''}</td><td>${esc(r.label)}<br><span class="hint">${esc(r.from)}</span></td><td>${typeof r.value === 'number' && r.value > 999 ? r.value.toLocaleString('he-IL') : esc(r.value)}</td></tr>`).join('');
+    return `<h3>תעתיק לטופס 135 (שנת ${p.year})</h3>
+      <table><tr><td><b>שדה</b></td><td><b>מה</b></td><td><b>מה לכתוב</b></td></tr>${rows}</table>
+      <p class="hint">לפי הטופס המודפס של רשות המסים לשנת 2025 (<a href="${FORM135_SOURCE}">PDF</a>). * = מספר שדה שכדאי לוודא מול הטופס. אם אינך נשוי/אה, הכול בעמודה של "בן הזוג הרשום". בטופס המקוון רוב השדות נמשכים מ-106 לבד; הטבלה עוזרת לבדוק אותם.</p>
+      <p><b>לצרף:</b></p><ul class="w">${attachments(q).map(a => `<li>${esc(a)}</li>`).join('')}</ul>`;
+  }
   $('f').addEventListener('submit', e => {
     e.preventDefault();
     const p = {
@@ -149,7 +162,7 @@
         <tr><td>מס שנוכה בפועל</td><td>${fmt(r.withheld)}</td></tr>
       </table>
       <ul class="w">${r.warnings.map(w => `<li>${w}</li>`).join('')}</ul>
-      ${r.worthFiling ? '<p><b>הצעד הבא:</b> לאמת בסימולטור החינמי של רשות המסים ולהגיש טופס 135 בעצמך באתר הרשות (חינם).</p>' : ''}`;
+      ${r.worthFiling ? '<p><b>הצעד הבא:</b> לאמת בסימולטור החינמי של רשות המסים ולהגיש טופס 135 בעצמך באתר הרשות (חינם).</p>' + table135(p) : ''}`;
     $('out').hidden = false;
   });
 </script>
