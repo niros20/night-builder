@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>הגרלה כשרה: בדיקה והגרלה לעסק קטן (ניסוי)</title>
+<style>
+  :root { --ink:#1d1d1f; --muted:#6b6b70; --line:#e3e3e8; --bg:#fafafa; --ok:#1f7a4d; --warn:#9a6200; --bad:#b3261e; --accent:#3b4fd8; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, "Segoe UI", Arial, sans-serif; color:var(--ink); background:var(--bg); line-height:1.55; }
+  main { max-width: 760px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 1.6rem; margin: 0 0 4px; }
+  h2 { font-size: 1.15rem; margin: 0 0 12px; }
+  .sub { color: var(--muted); margin: 0 0 20px; }
+  section { background:#fff; border:1px solid var(--line); border-radius:12px; padding:18px; margin-bottom:16px; }
+  label { display:block; margin: 10px 0 4px; font-weight: 600; font-size: .95rem; }
+  input, select, textarea { width:100%; font: inherit; padding:9px 10px; border:1px solid #c9c9cf; border-radius:8px; background:#fff; }
+  textarea { min-height: 120px; }
+  .row { display:grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .check { display:flex; gap:8px; align-items:flex-start; font-weight:400; }
+  .check input { width:auto; margin-top:5px; }
+  button { font: inherit; font-weight:600; padding:10px 16px; border-radius:8px; border:0; background:var(--accent); color:#fff; cursor:pointer; margin-top: 12px; }
+  button.secondary { background:#eef0fb; color:var(--accent); }
+  .result { margin-top:14px; padding:12px 14px; border-radius:8px; border:1px solid var(--line); }
+  .result.exempt { border-color: var(--ok); background:#eef8f2; }
+  .result.regular { border-color: var(--warn); background:#fdf6e8; }
+  .result.not-allowed, .result.before-permit { border-color: var(--bad); background:#fdeeee; }
+  .mono { font-family: ui-monospace, Menlo, Consolas, monospace; font-size:.85rem; direction:ltr; text-align:left; word-break: break-all; }
+  pre { white-space: pre-wrap; overflow-wrap: anywhere; background:#f4f4f6; padding:12px; border-radius:8px; font-size:.9rem; }
+  .note { font-size:.85rem; color:var(--muted); }
+  .prize { display:grid; grid-template-columns: 2fr 1fr 1.3fr; gap:8px; margin-bottom:6px; }
+  @media (max-width: 560px) { .row, .prize { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>הגרלה כשרה לעסק קטן</h1>
+  <p class="sub">ניסוי מחקרי. <strong>מידע בלבד, לא ייעוץ משפטי.</strong> התנאים לקוחים ממקורות משניים על ההיתר הכללי שנכנס לתוקף ב-1.1.2027. הכול רץ בדפדפן, שום נתון לא נשלח לשרת.</p>
+
+  <section>
+    <h2>1. האם ההגרלה שלי במסלול הפטור?</h2>
+    <div class="row">
+      <div><label for="drawDate">תאריך ההגרלה</label><input id="drawDate" type="date" value="2027-02-01"></div>
+      <div><label for="turnover">מחזור שנתי משוער (₪)</label><input id="turnover" type="number" min="0" step="1000" value="600000"></div>
+    </div>
+    <div class="row">
+      <div><label for="count">זו ההגרלה מספר ___ השנה (כולל זו)</label><input id="count" type="number" min="1" value="1"></div>
+      <div><label for="entry">איך משתתפים?</label>
+        <select id="entry">
+          <option value="free">בחינם (תגובה, לייק, תיוג)</option>
+          <option value="purchase">ברכישה, במחיר הרגיל</option>
+          <option value="purchase-raised">ברכישה, במחיר שהועלה למבצע</option>
+          <option value="fee">דמי השתתפות נפרדים</option>
+        </select></div>
+    </div>
+    <label>פרסים</label>
+    <div id="prizes"></div>
+    <button class="secondary" type="button" id="addPrize">+ פרס</button>
+    <label class="check"><input type="checkbox" id="isChain"> העסק הוא חלק מרשת חנויות</label>
+    <label class="check"><input type="checkbox" id="minorsExcluded" checked> קטינים (מתחת ל-18) לא יכולים להשתתף או לזכות</label>
+    <label class="check"><input type="checkbox" id="adSaysNoMinors"> בפוסט כתוב שהמבצע לא מיועד לקטינים</label>
+    <label class="check"><input type="checkbox" id="targetsMinors"> הפרסום מכוון לבני נוער או ילדים</label>
+    <button type="button" id="checkBtn">בדיקה</button>
+    <div id="checkOut"></div>
+  </section>
+
+  <section>
+    <h2>2. טיוטת תקנון ושורות לפוסט</h2>
+    <div class="row">
+      <div><label for="business">שם העסק</label><input id="business" value="סטודיו לדוגמה"></div>
+      <div><label for="howToEnter">איך משתתפים (במילים)</label><input id="howToEnter" value="תגובה בפוסט ותיוג חבר/ה"></div>
+    </div>
+    <div class="row">
+      <div><label for="start">תחילת ההשתתפות</label><input id="start" type="date" value="2027-01-20"></div>
+      <div><label for="end">סיום ההשתתפות</label><input id="end" type="date" value="2027-01-31"></div>
+    </div>
+    <label for="seedSource">מקור המספר האקראי (נקבע מראש, ידוע רק אחרי הסגירה)</label>
+    <input id="seedSource" value="מספרי הלוטו בהגרלה הראשונה אחרי סיום ההשתתפות">
+    <button type="button" id="rulesBtn">יצירת טיוטה</button>
+    <pre id="rulesOut" hidden></pre>
+  </section>
+
+  <section>
+    <h2>3. הגרלה שכל אחד יכול לבדוק</h2>
+    <p class="note">שלב א, כשההשתתפות נסגרת: מדביקים את המשתתפים ומפרסמים את טביעת האצבע (בסטורי, למשל). שלב ב, אחרי שהמספר הציבורי ידוע: מגרילים. כל מי שמריץ את אותה רשימה עם אותו מספר יקבל את אותם זוכים.</p>
+    <label for="entrants">משתתפים (שורה לכל אחד, או @שמות מופרדים בפסיק)</label>
+    <textarea id="entrants" dir="ltr">@dana_k
+@yossi.cohen
+@noa_bakes
+@dana_k
+@avi99</textarea>
+    <button type="button" id="fpBtn">שלב א: טביעת אצבע</button>
+    <div id="fpOut"></div>
+    <div class="row">
+      <div><label for="seed">המספר הציבורי (למשל מספרי הלוטו)</label><input id="seed" dir="ltr" placeholder="4 11 19 23 30 35 / 6"></div>
+      <div><label for="nWinners">מספר זוכים</label><input id="nWinners" type="number" min="1" value="1"></div>
+    </div>
+    <button type="button" id="drawBtn">שלב ב: הגרלה</button>
+    <div id="drawOut"></div>
+  </section>
+
+  <p class="note">מקורות ופירוט: <span class="mono">ideas/research/broad/17-giveaway-permit-2027.md</span>. את נוסח ההיתר המלא יש לקרוא באתר משרד האוצר.</p>
+</main>
+
+<script type="module">
+import { checkEligibility, parseEntrants, fingerprint, draw, draftRules, postLines, recordText } from './giveaway.js';
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
+
+function addPrize(name = '', value = '', kind = '') {
+  const div = document.createElement('div');
+  div.className = 'prize';
+  div.innerHTML = `<input placeholder="שם הפרס" value="${esc(name)}" aria-label="שם הפרס">
+    <input type="number" min="0" placeholder="שווי ₪" value="${esc(value)}" aria-label="שווי בשקלים">
+    <select aria-label="סוג הפרס"><option value="">מוצר או שירות</option><option value="cash">כסף</option><option value="alcohol">אלכוהול</option><option value="tobacco">טבק</option><option value="medicine">תרופה / טיפול רפואי</option></select>`;
+  div.querySelector('select').value = kind;
+  $('prizes').appendChild(div);
+}
+addPrize('סט טיפוח', 600);
+$('addPrize').onclick = () => addPrize();
+
+const prizes = () => [...document.querySelectorAll('.prize')].map(d => {
+  const [n, v, k] = d.querySelectorAll('input, select');
+  return { name: n.value.trim(), value: Number(v.value) || 0, kind: k.value };
+}).filter(p => p.name || p.value);
+
+const TITLES = {
+  'exempt': 'נראה שבמסלול הפטור: בלי מפקח ובלי דיווח לאוצר.',
+  'regular': 'לא במסלול הפטור. במסלול הרגיל צריך מפקח עו"ד, תקנון ודיווח.',
+  'not-allowed': 'לא מתאים לאף מסלול כמו שהוא.',
+  'before-permit': 'ההיתר החדש עוד לא בתוקף בתאריך הזה.',
+};
+
+$('checkBtn').onclick = () => {
+  const r = checkEligibility({
+    drawDate: $('drawDate').value, turnover: $('turnover').value === '' ? undefined : Number($('turnover').value),
+    isChain: $('isChain').checked, prizes: prizes(), countThisYear: Number($('count').value), entry: $('entry').value,
+    minorsExcluded: $('minorsExcluded').checked, adSaysNoMinors: $('adSaysNoMinors').checked, targetsMinors: $('targetsMinors').checked,
+  });
+  const li = a => a.length ? `<ul>${a.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '';
+  $('checkOut').innerHTML = `<div class="result ${r.track}"><strong>${TITLES[r.track]}</strong>
+    ${r.reasons.length ? '<div>למה:</div>' + li(r.reasons) : ''}
+    ${r.warnings.length ? '<div>כדאי לתקן או לבדוק:</div>' + li(r.warnings) : ''}
+    <div class="note">שווי כל הפרסים: ${r.total.toLocaleString('en-US')} ₪</div></div>`;
+};
+
+$('rulesBtn').onclick = () => {
+  const d = {
+    business: $('business').value, start: $('start').value, end: $('end').value,
+    drawDate: $('end').value, prizes: prizes(), howToEnter: $('howToEnter').value,
+    seedSource: $('seedSource').value, purchase: $('entry').value === 'purchase',
+  };
+  $('rulesOut').hidden = false;
+  $('rulesOut').textContent = draftRules(d) + '\n\n— שורות לכל פוסט —\n' + postLines(d).join('\n');
+};
+
+$('fpBtn').onclick = async () => {
+  const list = parseEntrants($('entrants').value);
+  const fp = await fingerprint(list);
+  $('fpOut').innerHTML = `<div class="result"><div>${list.length} משתתפים אחרי הסרת כפולים.</div>
+    <div>טביעת האצבע לפרסום:</div><div class="mono">${fp}</div></div>`;
+};
+
+$('drawBtn').onclick = async () => {
+  try {
+    const list = parseEntrants($('entrants').value);
+    const r = await draw(list, $('seed').value, Number($('nWinners').value) || 1);
+    const rec = recordText({ ...r, business: $('business').value, createdAt: new Date().toISOString() });
+    $('drawOut').innerHTML = `<div class="result exempt"><strong>הזוכים: ${r.winners.map(esc).join(', ')}</strong>
+      <pre>${esc(rec)}</pre><button type="button" class="secondary" id="dl">הורדת קובץ התיעוד</button></div>`;
+    $('dl').onclick = () => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([rec], { type: 'text/plain;charset=utf-8' }));
+      a.download = 'giveaway-record.txt'; a.click();
+    };
+  } catch (e) {
+    $('drawOut').innerHTML = `<div class="result not-allowed">${esc(e.message)}</div>`;
+  }
+};
+</script>
+</body>
+</html>
