@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>מצפן מלש"ב: כל התהליך בדף אחד (ניסוי)</title>
+<style>
+  :root { --ink:#1d1d1f; --muted:#6b6b70; --line:#e3e3e8; --bg:#fafafa; --warn:#9a6200; --accent:#2f6b4f; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family: system-ui, "Segoe UI", Arial, sans-serif; color:var(--ink); background:var(--bg); line-height:1.6; }
+  main { max-width:760px; margin:0 auto; padding:24px 16px 64px; }
+  h1 { font-size:1.6rem; margin:0 0 4px; }
+  h2 { font-size:1.15rem; margin:0 0 8px; }
+  .sub { color:var(--muted); margin:0 0 16px; }
+  .banner { background:#fdf6e8; border:1px solid #ecd9a8; border-radius:10px; padding:10px 14px; font-size:.9rem; margin-bottom:16px; }
+  section { background:#fff; border:1px solid var(--line); border-radius:12px; padding:16px 18px; margin-bottom:14px; }
+  .num { display:inline-block; width:28px; height:28px; border-radius:50%; background:var(--accent); color:#fff; text-align:center; line-height:28px; font-weight:700; margin-inline-end:8px; }
+  .when { color:var(--muted); font-size:.92rem; margin:0 0 8px; }
+  ul { margin:6px 0; padding-inline-start:20px; }
+  .label { font-weight:600; font-size:.9rem; margin-top:8px; }
+  .warn { color:var(--warn); font-weight:600; }
+  .src { font-size:.8rem; color:var(--muted); margin-top:8px; }
+  .src a { color:var(--muted); }
+  .stale { background:#fdeeee; color:#b3261e; border-radius:4px; padding:0 4px; font-size:.75rem; }
+  table { width:100%; border-collapse:collapse; font-size:.9rem; }
+  th, td { text-align:right; padding:6px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  .check { display:flex; gap:8px; align-items:flex-start; }
+  .check input { margin-top:6px; }
+  footer { font-size:.8rem; color:var(--muted); margin-top:20px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>מצפן מלש"ב</h1>
+  <p class="sub">כל התהליך, מצו ראשון ועד שיבוץ, בדף אחד. כל עובדה עם מקור, ואיפה שהמקורות סותרים, כתוב.</p>
+  <div class="banner"><strong>ניסוי מחקרי, לא פורסם.</strong> לא קשור לצה"ל, ולא מכיל שום מידע חסוי על מבחנים. המידע הקובע הוא תמיד באתר "מתגייסים" ובזימון שלך.</div>
+
+  <div id="steps"></div>
+
+  <section>
+    <h2>⚠️ איפה המקורות לא מסכימים</h2>
+    <p class="when">גם המסמכים הרשמיים סותרים זה את זה. אם זה חשוב לך, תבדוק באתר המתגייסים או במרכז השירות של מיטב.</p>
+    <table id="conflicts"><thead><tr><th>נושא</th><th>מקור א'</th><th>מקור ב'</th></tr></thead><tbody></tbody></table>
+  </section>
+
+  <section>
+    <h2>מה אומר ציון הקב"א?</h2>
+    <label for="kaba">הקב"א שלך (41–56):</label>
+    <input id="kaba" type="number" min="41" max="56" inputmode="numeric" style="width:100px;font:inherit;padding:6px">
+    <p id="kabaOut" class="when" aria-live="polite"></p>
+    <p class="src">לפי שתי חוברות של משרד החינוך. הקב"א לא קובע לבד; גם הפרופיל, ההשכלה וההעדפות משפיעים.</p>
+  </section>
+
+  <section>
+    <h2>הצ'קליסט שלי</h2>
+    <p class="when">נשמר רק בדפדפן שלך.</p>
+    <div id="checklist"></div>
+  </section>
+
+  <footer>מקורות: משרד החינוך, צה"ל, מבקר המדינה (2023), מאקו (2017, מסומן כישן). נקרא ב-15.12.2026.</footer>
+</main>
+<script type="module">
+import { STEPS, SOURCES, CONFLICTS, kabaBand, isStale } from './steps.js';
+
+const md = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>');
+const srcLink = k => {
+  const s = SOURCES[k];
+  return `<a href="${s.url}" target="_blank" rel="noopener">${md(s.title)}</a> (${md(s.date)})${isStale(k) ? ' <span class="stale">ישן</span>' : ''}`;
+};
+
+document.getElementById('steps').innerHTML = STEPS.map((st, i) => `
+  <section id="${st.id}">
+    <h2><span class="num">${i + 1}</span>${md(st.name)}</h2>
+    <p class="when">מתי: ${md(st.when)}</p>
+    <ul>${st.what.map(w => `<li>${md(w)}</li>`).join('')}</ul>
+    ${st.facts ? `<div class="label">מספרים</div><ul>${st.facts.map(f => `<li>${md(f)}</li>`).join('')}</ul>` : ''}
+    ${st.prepare.length ? `<div class="label">להכין</div><ul>${st.prepare.map(p => `<li>${md(p)}</li>`).join('')}</ul>` : ''}
+    ${st.warning ? `<p class="warn">${md(st.warning)}</p>` : ''}
+    <div class="src">מקורות: ${st.sources.map(srcLink).join(' · ')}</div>
+  </section>`).join('');
+
+document.querySelector('#conflicts tbody').innerHTML = CONFLICTS.map(c => `
+  <tr><td>${md(c.topic)}</td><td>${md(c.a[1])}<div class="src">${srcLink(c.a[0])}</div></td><td>${md(c.b[1])}<div class="src">${srcLink(c.b[0])}</div></td></tr>`).join('');
+
+const kaba = document.getElementById('kaba'), out = document.getElementById('kabaOut');
+kaba.addEventListener('input', () => {
+  const v = Number(kaba.value);
+  const b = kabaBand(v);
+  out.textContent = kaba.value === '' ? '' : b ? `${v}: ${b.label}` : 'הקב"א הוא מספר שלם בין 41 ל-56.';
+});
+
+// צ'קליסט: כל "להכין" מכל השלבים. שמירה מקומית עטופה ב-try, כי היא לא תמיד זמינה.
+const KEY = 'malshab-checklist-v1';
+let done = {};
+try { done = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { done = {}; }
+const items = STEPS.flatMap(st => st.prepare.map((p, j) => ({ id: `${st.id}-${j}`, text: `${st.name}: ${p}` })));
+const cl = document.getElementById('checklist');
+cl.innerHTML = items.map(it => `<label class="check"><input type="checkbox" data-id="${it.id}" ${done[it.id] ? 'checked' : ''}><span>${md(it.text)}</span></label>`).join('');
+cl.addEventListener('change', e => {
+  const id = e.target.dataset.id; if (!id) return;
+  done[id] = e.target.checked;
+  try { localStorage.setItem(KEY, JSON.stringify(done)); } catch {}
+});
+</script>
+</body>
+</html>

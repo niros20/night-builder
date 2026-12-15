@@ -39,6 +39,9 @@
 - **סיכונים:** (1) IDFocus ומכונים כבר מוכרים את המוצר הברור; (2) עונתי; (3) נתוני קטינים; (4) הגיוס של הבעלים עצמו; (5) מידע לא מדויק על תהליך שמשתנה, ולכן מדריך חייב לציין מקורות רשמיים ותאריך.
 - **פסק דין:** "אולי". עסק צד קטן ועונתי, לא חברה. אבל זה **הרעיון היחיד מלבד 9/10 שבו הגישה ללקוחות היא של הבעלים**, ואפשר לבדוק אותו השבוע: לשאול 5 חברים שעברו צו ראשון "מה היה הכי מבלבל?".
 
+## ניסוי שנבנה בריצה 8
+`ideas/research/spike-malshab/`: דף אחד עם 6 השלבים, מקור לכל עובדה, וטבלה של **סתירות בין המקורות הרשמיים עצמם** (מצגת יום המא"ה של צה"ל מול חוברות משרד החינוך מול מאקו 2017). הסתירות הן ראיה קטנה לבלבול שהמבקר תיאר. 9 בדיקות.
+
 ## מקורות
 - https://finance.walla.co.il/item/3851569 (וואלה כסף, 7.7.2026)
 - https://www.jpost.com/business-and-innovation/all-news/article-901971 (9.7.2026)
@@ -56,3 +59,6 @@
 - https://library.mevaker.gov.il/sites/DigitalLibrary/Documents/2023/2023.2/2023.2-207-Miyun-Giyus.pdf (מבקר המדינה 2023)
 - https://www.rsm.global/israel/en/node/228 (תיקון 13)
 - https://www.ynetnews.com/article/3827395 (לידות 2009)
+- https://meyda.education.gov.il/files/noar/zavre.pdf · https://meyda.education.gov.il/files/noar/consolidation.pdf (משרד החינוך)
+- https://m.www.idf.il/media/1qwdoios/מצגת-ים-המא_ה.pdf (צה"ל, יום המא"ה)
+- https://www.mako.co.il/pzm-magazine/Article-ee67a46f4913d51006.htm (2017)
