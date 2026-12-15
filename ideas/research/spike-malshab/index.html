@@ -35,6 +35,8 @@
   <p class="sub">כל התהליך, מצו ראשון ועד שיבוץ, בדף אחד. כל עובדה עם מקור, ואיפה שהמקורות סותרים, כתוב.</p>
   <div class="banner"><strong>ניסוי מחקרי, לא פורסם.</strong> לא קשור לצה"ל, ולא מכיל שום מידע חסוי על מבחנים. המידע הקובע הוא תמיד באתר "מתגייסים" ובזימון שלך.</div>
 
+  <section id="changes" style="border-color:#ecd9a8;background:#fffaf0"></section>
+
   <div id="steps"></div>
 
   <section>
@@ -60,13 +62,16 @@
   <footer>מקורות: משרד החינוך, צה"ל, מבקר המדינה (2023), מאקו (2017, מסומן כישן). נקרא ב-15.12.2026.</footer>
 </main>
 <script type="module">
-import { STEPS, SOURCES, CONFLICTS, kabaBand, isStale } from './steps.js';
+import { STEPS, SOURCES, CONFLICTS, CHANGES, kabaBand, isStale } from './steps.js';
 
 const md = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>');
 const srcLink = k => {
   const s = SOURCES[k];
   return `<a href="${s.url}" target="_blank" rel="noopener">${md(s.title)}</a> (${md(s.date)})${isStale(k) ? ' <span class="stale">ישן</span>' : ''}`;
 };
+
+document.getElementById('changes').innerHTML = '<h2>🆕 מה השתנה (הרבה מדריכים עוד לא עודכנו)</h2>' + CHANGES.map(c =>
+  `<p><strong>${md(c.title)}:</strong> ${md(c.text)}</p><div class="src">מקור: ${c.sources.map(srcLink).join(' · ')}</div>`).join('');
 
 document.getElementById('steps').innerHTML = STEPS.map((st, i) => `
   <section id="${st.id}">

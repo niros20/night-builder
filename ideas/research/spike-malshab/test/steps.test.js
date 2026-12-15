@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { STEPS, SOURCES, CONFLICTS, KABA_BANDS, kabaBand, isStale } from '../steps.js';
+import { STEPS, SOURCES, CONFLICTS, CHANGES, KABA_BANDS, kabaBand, isStale } from '../steps.js';
 
 test('every step cites at least one known source', () => {
   for (const st of STEPS) {
@@ -64,4 +64,12 @@ test('isStale flags 2017 article, not undated official docs', () => {
 test('no claim of confidential test content anywhere', () => {
   const all = JSON.stringify(STEPS);
   assert.doesNotMatch(all, /שאלות אמיתיות|שאלות מהמבחן/);
+});
+
+test('process changes cite known sources and are not stale', () => {
+  assert.ok(CHANGES.length > 0);
+  for (const c of CHANGES) for (const k of c.sources) {
+    assert.ok(SOURCES[k], k);
+    assert.equal(isStale(k), false, k);
+  }
 });
