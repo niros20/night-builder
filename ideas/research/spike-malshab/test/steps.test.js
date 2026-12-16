@@ -73,3 +73,12 @@ test('process changes cite known sources and are not stale', () => {
     assert.equal(isStale(k), false, k);
   }
 });
+
+test('mechina step comes before placement and keeps its warning', () => {
+  const ids = STEPS.map(s => s.id);
+  assert.ok(ids.indexOf('mechina') > ids.indexOf('selections'));
+  assert.ok(ids.indexOf('mechina') < ids.indexOf('placement'));
+  const m = STEPS.find(s => s.id === 'mechina');
+  assert.ok(m.warning && m.warning.includes('צו'));
+  assert.match(m.when, /ספטמבר|מרץ/);
+});
