@@ -107,3 +107,40 @@ test('קובץ הדוגמה: יוצאות הפעולות הצפויות', () => 
   assert.ok(kinds.includes('reply') && kinds.includes('followup') && kinds.includes('close') && kinds.includes('fix'));
   assert.strictEqual(a[0].priority, 0);
 });
+
+test('parseAmount: פסיקים, ₪, ש"ח, טקסט לא חוקי', () => {
+  assert.strictEqual(L.parseAmount('12,500 ₪'), 12500);
+  assert.strictEqual(L.parseAmount('3000 ש"ח'), 3000);
+  assert.strictEqual(L.parseAmount(4200), 4200);
+  assert.strictEqual(L.parseAmount('בערך 5000'), null);
+  assert.strictEqual(L.parseAmount(''), null);
+  assert.strictEqual(L.parseAmount(-5), null);
+});
+
+test('summarizeMoney: פתוח/נסגר/אבד, אחוז סגירה, שורות בלי סכום', () => {
+  const S = L.STATUS;
+  const m = L.summarizeMoney([
+    { 'סטטוס': S.QUOTED, 'סכום_הצעה': '1,000' },
+    { 'סטטוס': S.QUOTED, 'סכום_הצעה': '2000' },
+    { 'סטטוס': S.WON, 'סכום_הצעה': '3000' },
+    { 'סטטוס': S.LOST, 'סכום_הצעה': '500' },
+    { 'סטטוס': S.LOST },
+    { 'סטטוס': S.NEW, 'סכום_הצעה': '999' }
+  ], 1);
+  assert.strictEqual(m.open, 3000); assert.strictEqual(m.openCount, 2);
+  assert.strictEqual(m.won, 3000); assert.strictEqual(m.lost, 500);
+  assert.strictEqual(m.noAmount, 1);
+  assert.strictEqual(m.closeRate, 50);
+  assert.strictEqual(L.summarizeMoney([]).closeRate, null);
+  assert.strictEqual(L.formatShekel(44700), '44,700 ₪');
+});
+
+test('קובץ הדוגמה: סכום ההצעות הפתוחות', () => {
+  const fs = require('node:fs');
+  const rows = L.parseCsv(fs.readFileSync(__dirname + '/../sample-leads.csv', 'utf8'));
+  const m = L.summarizeMoney(rows);
+  assert.strictEqual(m.open, 44700);
+  assert.strictEqual(m.openCount, 3);
+  assert.strictEqual(m.won, 6000);
+  assert.strictEqual(m.closeRate, null); // רק החלטה אחת: לא מציגים 100%
+});

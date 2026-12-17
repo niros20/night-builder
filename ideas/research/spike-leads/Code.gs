@@ -14,7 +14,7 @@
 
 var LEADS_SHEET = 'לידים';
 var TODAY_SHEET = 'היום';
-var HEADERS = ['שם', 'טלפון', 'שירות', 'התקבל', 'סטטוס', 'נשלחה_הצעה', 'מעקב_אחרון', 'מספר_מעקבים', 'הערות'];
+var HEADERS = ['שם', 'טלפון', 'שירות', 'התקבל', 'סטטוס', 'נשלחה_הצעה', 'מעקב_אחרון', 'מספר_מעקבים', 'סכום_הצעה', 'הערות'];
 
 function onOpen() {
   SpreadsheetApp.getUi().createMenu('לידים')
@@ -82,6 +82,12 @@ function refreshToday() {
     ]);
   });
   if (out.length === 1) out.push(['', 'אין מה לעשות היום 👍', '', '', '', '']);
+  var m = summarizeMoney(readLeads_());
+  if (m.openCount) {
+    out.push(['', '', '', '', '', '']);
+    out.push(['', 'מחכים לתשובה', formatShekel(m.open), m.openCount + ' הצעות',
+      m.closeRate !== null ? 'אחוז סגירה: ' + m.closeRate + '%' : '', '']);
+  }
   sh.getRange(1, 1, out.length, out[0].length).setValues(out);
   sh.getRange(1, 1, 1, out[0].length).setFontWeight('bold');
   sh.autoResizeColumns(1, 4);

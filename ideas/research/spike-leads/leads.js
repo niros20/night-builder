@@ -134,6 +134,41 @@ function computeActions(rows, now, settings) {
   return actions;
 }
 
+/** מספר כסף מטקסט: "12,500 ₪" / "12500" / "₪ 3.5K"? (רק מספרים רגילים) → מספר, אחרת null. */
+function parseAmount(v) {
+  if (v === null || v === undefined || v === '') return null;
+  if (typeof v === 'number') return isFinite(v) && v >= 0 ? v : null;
+  var t = String(v).replace(/[₪\s,]/g, '').replace(/ש"?ח/g, '');
+  if (!/^\d+(\.\d+)?$/.test(t)) return null;
+  return parseFloat(t);
+}
+
+/**
+ * סיכום כסף (ריצה 11): כמה שווות ההצעות שמחכות לתשובה, כמה נסגר וכמה אבד.
+ * העמודה "סכום_הצעה" אופציונלית; שורה בלי סכום נספרת ב-"בלי_סכום".
+ * המטרה: להראות לבעל העסק "כמה כסף מחכה לטלפון אחד", לא לחשב רווח.
+ */
+function summarizeMoney(rows, minDecided) {
+  if (minDecided === undefined) minDecided = 5; // פחות מ-5 החלטות: אחוז סגירה מטעה, לא מציגים
+  var r = { open: 0, openCount: 0, won: 0, wonCount: 0, lost: 0, lostCount: 0, noAmount: 0 };
+  (rows || []).forEach(function (row) {
+    var status = String(row['סטטוס'] || STATUS.NEW).trim();
+    if (status === STATUS.NEW) return; // עוד אין הצעה
+    var amt = parseAmount(row['סכום_הצעה']);
+    if (amt === null) { r.noAmount++; return; }
+    if (status === STATUS.QUOTED) { r.open += amt; r.openCount++; }
+    else if (status === STATUS.WON) { r.won += amt; r.wonCount++; }
+    else if (status === STATUS.LOST) { r.lost += amt; r.lostCount++; }
+  });
+  var decided = r.wonCount + r.lostCount;
+  r.closeRate = decided >= minDecided && decided > 0 ? Math.round(100 * r.wonCount / decided) : null;
+  return r;
+}
+
+function formatShekel(n) {
+  return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',') + ' ₪';
+}
+
 function firstName(full) {
   return String(full || '').trim().split(/\s+/)[0] || '';
 }
@@ -171,5 +206,6 @@ function parseCsv(text) {
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = { STATUS: STATUS, DEFAULT_SETTINGS: DEFAULT_SETTINGS, normalizePhone: normalizePhone,
     fillTemplate: fillTemplate, waLink: waLink, toDate: toDate, daysBetween: daysBetween,
-    computeActions: computeActions, parseCsv: parseCsv, firstName: firstName };
+    computeActions: computeActions, parseCsv: parseCsv, firstName: firstName,
+    parseAmount: parseAmount, summarizeMoney: summarizeMoney, formatShekel: formatShekel };
 }
