@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>לא מפספסים ליד: הדגמה</title>
+<style>
+  :root { --ink:#1d2330; --muted:#5b6475; --line:#e3e6ec; --bg:#f7f8fa; --red:#c62828; --green:#1b7f4b; }
+  * { box-sizing: border-box; }
+  body { margin:0; font: 16px/1.5 system-ui, "Segoe UI", Arial, sans-serif; color:var(--ink); background:var(--bg); }
+  main { max-width: 820px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 1.5rem; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 20px; }
+  .note { background:#fff8e1; border:1px solid #f0dc9a; padding:10px 12px; border-radius:8px; font-size:.9rem; margin-bottom:16px; }
+  .controls { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:16px; }
+  button, label.btn { background:#fff; border:1px solid var(--line); border-radius:8px; padding:8px 12px; font:inherit; cursor:pointer; }
+  button.primary { background:var(--ink); color:#fff; border-color:var(--ink); }
+  input[type=datetime-local] { font:inherit; padding:6px 8px; border:1px solid var(--line); border-radius:8px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:12px 14px; margin-bottom:10px; display:flex; gap:12px; align-items:flex-start; }
+  .card .what { font-weight:600; }
+  .card .msg { color:var(--muted); font-size:.92rem; margin-top:4px; word-break:break-word; }
+  .card .grow { flex:1; min-width:0; }
+  .tag { font-size:.8rem; padding:2px 8px; border-radius:999px; background:#eef1f6; white-space:nowrap; }
+  .tag.urgent { background:#fdecea; color:var(--red); }
+  a.wa { background:var(--green); color:#fff; text-decoration:none; padding:8px 12px; border-radius:8px; white-space:nowrap; align-self:center; }
+  .empty { text-align:center; color:var(--muted); padding:24px; }
+  footer { color:var(--muted); font-size:.85rem; margin-top:24px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>לא מפספסים ליד</h1>
+  <p class="sub">מה לעשות היום עם הפניות וההצעות של העסק. הודעה מוכנה בוואטסאפ, בלחיצה אחת.</p>
+  <div class="note">הדגמה עם נתונים בדויים. הכול רץ בדפדפן, שום נתון לא נשלח. שום הודעה לא נשלחת אוטומטית: הכפתור רק פותח וואטסאפ עם טקסט מוכן.</div>
+
+  <div class="controls">
+    <button class="primary" id="demo">טען דוגמה</button>
+    <label class="btn">טען קובץ CSV משלך<input type="file" id="file" accept=".csv,text/csv" hidden></label>
+    <span>"היום" הוא:</span>
+    <input type="datetime-local" id="now">
+  </div>
+
+  <div id="out"><p class="empty">טען דוגמה או קובץ.</p></div>
+
+  <footer>עמודות בקובץ: שם, טלפון, שירות, התקבל, סטטוס (חדש / נשלחה הצעה / נסגר / לא רלוונטי), נשלחה_הצעה, מעקב_אחרון, מספר_מעקבים. מעקב אחרי 3 ימים, עד 2 מעקבים. בשבת אין פעולות.</footer>
+</main>
+<script src="leads.js"></script>
+<script>
+  var rows = null;
+  var nowInput = document.getElementById('now');
+  nowInput.value = '2026-12-17T12:00';
+
+  var LABEL = { reply: 'לענות לליד חדש', followup: 'מעקב על הצעה', close: 'לסגור?', fix: 'לתקן בגיליון' };
+
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' }[c]; }); }
+
+  function render() {
+    var out = document.getElementById('out');
+    if (!rows) return;
+    var actions = computeActions(rows, new Date(nowInput.value));
+    if (!actions.length) { out.innerHTML = '<p class="empty">אין מה לעשות היום 👍</p>'; return; }
+    out.innerHTML = actions.map(function (a) {
+      var extra = a.kind === 'reply' && a.hoursWaiting !== null ? ' · מחכה ' + a.hoursWaiting + ' שעות'
+                : a.kind === 'followup' ? ' · מעקב ' + a.followUpNumber + ', ' + a.daysSince + ' ימים' : '';
+      return '<div class="card"><div class="grow">' +
+        '<div><span class="tag' + (a.priority === 0 ? ' urgent' : '') + '">' + (a.priority === 0 ? 'דחוף' : LABEL[a.kind]) + '</span> ' +
+        '<span class="what">' + esc(a.name || '(בלי שם)') + '</span>' +
+        '<span class="msg"> · שורה ' + a.row + esc(extra) + '</span></div>' +
+        '<div class="msg">' + esc(a.text) + '</div></div>' +
+        (a.link ? '<a class="wa" target="_blank" rel="noopener" href="' + esc(a.link) + '">פתח וואטסאפ</a>' : '') +
+        '</div>';
+    }).join('');
+  }
+
+  document.getElementById('demo').onclick = function () {
+    fetch('sample-leads.csv').then(function (r) { return r.text(); })
+      .then(function (t) { rows = parseCsv(t); render(); });
+  };
+  document.getElementById('file').onchange = function (e) {
+    var f = e.target.files[0]; if (!f) return;
+    f.text().then(function (t) { rows = parseCsv(t); render(); });
+  };
+  nowInput.onchange = render;
+</script>
+</body>
+</html>
