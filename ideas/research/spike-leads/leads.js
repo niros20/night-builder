@@ -31,7 +31,8 @@ function normalizePhone(raw) {
     if (digits.indexOf('0') === 0) digits = digits.slice(1); // +972-050...
   } else if (digits.indexOf('0') === 0) {
     digits = digits.slice(1);
-  } else {
+  } else if (!/^[2-9]\d{7,8}$/.test(digits)) {
+    // Google Sheets הופך "0501234567" שהוקלד למספר 501234567 (בלי האפס). מקבלים 8–9 ספרות בלי אפס.
     return null;
   }
   // נייד: 5X + 7 ספרות (9 ספרות). קווי: 2/3/4/8/9 + 7 ספרות (8), או 7X + 7 ספרות (9).
@@ -92,6 +93,8 @@ function computeActions(rows, now, settings) {
     var rowNum = row._row || i + 2; // שורה 1 = כותרות
 
     if (status === STATUS.WON || status === STATUS.LOST) return;
+    // שורה ריקה (מחקו תוכן ונשארה שורה): לא פעולה, לא "טלפון שגוי"
+    if (!String(row['שם'] || '').trim() && !String(row['טלפון'] || '').trim() && !String(row['שירות'] || '').trim()) return;
 
     if (!normalizePhone(row['טלפון'])) {
       actions.push({ kind: 'fix', priority: 3, row: rowNum, name: row['שם'] || '',

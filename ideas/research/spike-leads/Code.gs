@@ -9,7 +9,8 @@
  * - לא שולח שום הודעה בעצמו. בעל העסק לוחץ על הקישור ושולח מהטלפון שלו.
  * - הנתונים לא יוצאים מהחשבון של העסק.
  *
- * לא נבדק בתוך Google (זה דורש חשבון). הלוגיקה נבדקת ב-Node (test/leads.test.js).
+ * לא נבדק בתוך Google (זה דורש חשבון). הלוגיקה נבדקת ב-Node (test/leads.test.js),
+ * והקובץ הזה נבדק מול חיקוי של SpreadsheetApp (test/code-gs.test.js, ריצה 13). החיקוי לא מוכיח שהכול עובד ב-Google.
  */
 
 var LEADS_SHEET = 'לידים';
@@ -30,7 +31,10 @@ function setup() {
   sh.setRightToLeft(true);
   var statusRule = SpreadsheetApp.newDataValidation()
     .requireValueInList([STATUS.NEW, STATUS.QUOTED, STATUS.WON, STATUS.LOST], true).build();
-  sh.getRange(2, 5, 1000, 1).setDataValidation(statusRule);
+  var rows = Math.max(sh.getMaxRows() - 1, 1);
+  sh.getRange(2, colOf_(sh, 'סטטוס'), rows, 1).setDataValidation(statusRule);
+  // טלפון כטקסט: אחרת Google מוחק את האפס בהתחלה (0501234567 → 501234567)
+  sh.getRange(2, colOf_(sh, 'טלפון'), rows, 1).setNumberFormat('@');
   // רענון יומי ב-8 בבוקר
   ScriptApp.getProjectTriggers().forEach(function (t) { ScriptApp.deleteTrigger(t); });
   ScriptApp.newTrigger('refreshToday').timeBased().everyDays(1).atHour(8).create();
@@ -45,11 +49,19 @@ function onFormSubmitHandler(e) {
     for (var i = 0; i < names.length; i++) if (nv[names[i]]) return nv[names[i]][0];
     return '';
   };
-  SpreadsheetApp.getActive().getSheetByName(LEADS_SHEET).appendRow([
-    pick(['שם', 'שם מלא']), pick(['טלפון', 'מספר טלפון']), pick(['שירות', 'במה אפשר לעזור?']),
-    new Date(), STATUS.NEW, '', '', 0, ''
-  ]);
+  var sh = SpreadsheetApp.getActive().getSheetByName(LEADS_SHEET);
+  var head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
+  var values = { 'שם': pick(['שם', 'שם מלא']), 'טלפון': pick(['טלפון', 'מספר טלפון']),
+    'שירות': pick(['שירות', 'במה אפשר לעזור?']), 'התקבל': new Date(), 'סטטוס': STATUS.NEW, 'מספר_מעקבים': 0 };
+  sh.appendRow(head.map(function (h) { var v = values[String(h).trim()]; return v === undefined ? '' : v; }));
   refreshToday();
+}
+
+/** מספר העמודה (1..) לפי שם הכותרת, כדי שסידור עמודות אחר אצל העסק לא ישבור כלום. */
+function colOf_(sh, name) {
+  var head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
+  for (var j = 0; j < head.length; j++) if (String(head[j]).trim() === name) return j + 1;
+  throw new Error('חסרה עמודה "' + name + '" בגיליון "' + LEADS_SHEET + '"');
 }
 
 function readLeads_() {
@@ -102,8 +114,8 @@ function markFollowUpSent() {
   }
   var r = sh.getActiveRange().getRow();
   if (r < 2) return;
-  var countCell = sh.getRange(r, 8);
+  var countCell = sh.getRange(r, colOf_(sh, 'מספר_מעקבים'));
   countCell.setValue((parseInt(countCell.getValue(), 10) || 0) + 1);
-  sh.getRange(r, 7).setValue(new Date());
+  sh.getRange(r, colOf_(sh, 'מעקב_אחרון')).setValue(new Date());
   refreshToday();
 }

@@ -15,6 +15,10 @@ test('normalizePhone: נייד, קווי, קידומות ושגויים', () => 
   assert.strictEqual(L.normalizePhone('050-12345'), null);
   assert.strictEqual(L.normalizePhone(''), null);
   assert.strictEqual(L.normalizePhone(null), null);
+  // ריצה 13: Google Sheets מוחק אפס מוביל כשמקלידים טלפון כמספר
+  assert.strictEqual(L.normalizePhone(501234567), '972501234567');
+  assert.strictEqual(L.normalizePhone(36123456), '97236123456');
+  assert.strictEqual(L.normalizePhone(123456789), null);
 });
 
 test('fillTemplate: שדות, שדה חסר, רווחים', () => {
