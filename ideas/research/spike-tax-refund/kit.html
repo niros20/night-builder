@@ -92,6 +92,9 @@
 
   <section class="step hidden" id="s106">
     <h2>מטופס 106 <span class="hint">אם יש כמה טפסים לאותה שנה, לחבר</span></h2>
+    <label class="f" for="pdf106">יש קובץ PDF של 106? <span class="hint">נקרא בטלפון בלבד; אפשר כמה קבצים לאותה שנה. צילום/סריקה לא נקראים עדיין</span></label>
+    <input id="pdf106" type="file" accept="application/pdf" multiple>
+    <p id="pdfmsg" class="hint" aria-live="polite"></p>
     <label class="f" for="y106">שנה</label><select id="y106"><option>2026</option><option selected>2025</option><option>2024</option><option>2023</option><option>2022</option><option>2021</option><option>2020</option></select>
     <div class="row">
       <div><label class="f" for="salary106">משכורת ₪ <span class="hint">שדה 158 או 172</span></label><input id="salary106" type="number" inputmode="decimal"></div>
@@ -106,6 +109,7 @@
 
 <script type="module">
   import { buildResult, nextSteps, shekel } from './kit.js';
+  import { itemsToLines, parse106, combine106 } from './form106.js';
   const $ = id => document.getElementById(id);
   const num = id => { const v = $(id).value; return v === '' ? undefined : Number(v); };
   const TODAY = new Date().toISOString().slice(0, 10);
@@ -134,6 +138,30 @@
   });
 
   $('calc').addEventListener('click', render);
+
+  $('pdf106').addEventListener('change', async e => {
+    const files = [...e.target.files]; if (!files.length) return;
+    const msg = $('pdfmsg');
+    try {
+      // Dev setup: pdf.js from node_modules (npm install). A product would bundle it.
+      const pdfjs = await import('./node_modules/pdfjs-dist/build/pdf.min.mjs');
+      pdfjs.GlobalWorkerOptions.workerSrc = './node_modules/pdfjs-dist/build/pdf.worker.min.mjs';
+      const results = [];
+      for (const file of files) {
+        const doc = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+        const items = [];
+        for (let i = 1; i <= doc.numPages; i++) items.push(...(await (await doc.getPage(i)).getTextContent()).items);
+        results.push({ name: file.name, ...parse106(itemsToLines(items)) });
+      }
+      const s = combine106(results);
+      if (s.year && [...$('y106').options].some(o => o.value == s.year)) $('y106').value = s.year;
+      if (s.salary !== null) $('salary106').value = Math.round(s.salary);
+      if (s.taxWithheld !== null) $('tax106').value = Math.round(s.taxWithheld);
+      msg.textContent = (s.salary !== null ? `${files.length === 1 ? "נקרא טופס אחד" : `נקראו ${files.length} טפסים`} ומילאנו את הסכומים. תבדוק אותם מול הטופס. ` : '') + s.warnings.join(' ');
+    } catch (err) {
+      msg.textContent = 'לא הצלחנו לקרוא את הקובץ. אפשר להקליד את שני המספרים ידנית (שדות 158/172 ו-042).';
+    }
+  });
 
   function render() {
     const age = num('age');
