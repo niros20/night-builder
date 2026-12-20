@@ -100,7 +100,8 @@ export function buildResult(input) {
     for (const n of slipResult.notes) know.push(n);
     if (slipResult.issues.length) {
       todo.push('לשמור צילום של התלוש ושל דוח השעות (גם צילום מסך של משמרות).');
-      todo.push('לשאול את המעסיק בנימוס, בכתב (וואטסאפ מספיק): "בדקתי את התלוש לפי שכר המינימום לגילי, ונראה שחסר X. אפשר לבדוק?"');
+      const gap = slipResult.shortfall > 0.5 ? `שחסרים בערך ${shekel(slipResult.shortfall)}` : 'שמשהו לא מסתדר';
+      todo.push(`לשאול את המעסיק בנימוס, בכתב (וואטסאפ מספיק): "בדקתי את התלוש של ${input.slip.month ? input.slip.month.split('-').reverse().map(Number).join('/') : 'החודש'} לפי הכללים לגילי, ונראה ${gap}. אפשר לבדוק?"`);
       links.add('youthPay');
       if (slipResult.issues.some(i => i.code.startsWith('travel'))) links.add('travel');
     }
@@ -145,7 +146,7 @@ export function buildResult(input) {
 
   const o = openYears(today);
   const closing = yearStatus(o.oldest, today);
-  if (closing.code === 'closing') know.push(`${closing.text} (גם להורים ולאחים שעבדו ב-${o.oldest}.)`);
+  if (closing.code === 'closing') know.unshift(`${closing.text} (גם להורים ולאחים שעבדו ב-${o.oldest}.)`);
 
   if (!input.slip && !refundInput) {
     todo.push('תלוש: המעסיק חייב לתת תלוש כל חודש. אם אין, לבקש (גם בווטסאפ).');
@@ -158,7 +159,7 @@ export function buildResult(input) {
   return {
     total, money, problems, know: dedupe(know), todo: dedupe(todo),
     links: [...links].map(k => LINKS[k]),
-    headline: total > 0 ? `אולי מגיעים לך בערך ${shekel(total)}` : 'לא מצאנו כסף שמגיע לך, וזה גם טוב לדעת',
+    headline: !input.slip && !refundInput ? 'עוד אין מה לבדוק: קודם צריך תלוש או טופס 106. ככה משיגים אותם:' : total > 0 ? `אולי מגיעים לך בערך ${shekel(total)}` : 'לא מצאנו כסף שמגיע לך, וזה גם טוב לדעת',
     disclaimer: 'הערכה בלבד, לא ייעוץ מס או ייעוץ משפטי. שום נתון לא נשלח לשום מקום.',
     slip: slipResult, refund: refundResult,
   };

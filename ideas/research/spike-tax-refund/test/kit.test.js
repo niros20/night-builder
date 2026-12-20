@@ -60,6 +60,7 @@ test('typical teen: underpaid slip + tax withheld in 2025 -> both amounts, refun
   assert.equal(r.money.find(m => m.kind === 'wage').amount, Math.round((30.92 * 80 - 2240) * 100) / 100);
   assert.ok(r.total > 1000);
   assert.ok(r.todo.some(t => t.includes('טופס 135')));
+  assert.ok(r.todo.some(t => t.includes('7/2026') && t.includes('234 ₪')));
   assert.ok(r.links.some(l => l.url.includes('itc135')));
   // 2020 closing reminder is shown to everyone in late December 2026
   assert.ok(r.know.some(k => k.includes('2020') && k.includes('11 ימים')));
@@ -94,6 +95,7 @@ test('refund estimated from slips is labelled as such', () => {
 test('nothing in hand: how to get a payslip and a 106', () => {
   const r = buildResult({ today: TODAY, profile: {} });
   assert.equal(r.total, 0);
+  assert.ok(r.headline.includes('עוד אין'));
   assert.ok(r.todo.some(t => t.includes('31 במרץ')));
   assert.ok(r.links.some(l => l.url.includes('kolzchut')));
 });
