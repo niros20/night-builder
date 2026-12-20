@@ -1,0 +1,170 @@
+// Research spike (run 14): "night 1" of idea 10 prepared ahead of the owner's
+// choice. One flow instead of two pages: "did you work? -> what do you have in
+// hand? -> result". Pure logic here; kit.html is the phone-first UI.
+// NOT tax or legal advice. Nothing is sent anywhere.
+//
+// New facts read in run 14 (see README, "תוספת ריצה 14"):
+// - Refund request (Form 135): up to 6 years after the end of the tax year
+//   (sec. 160). In 2026 the open years are 2020-2025; 2020 closes 31.12.2026.
+//   Online from tax year 2019, free. (gov.il itc135, updated 11.06.2026;
+//   Bizportal form-135; taxes-refund.co.il, 23.11.2026.)
+// - Form 106: employer must hand it over by 31.03 for the previous year, or on
+//   the last day of work if the job ended. All 106s of the last 6 years can be
+//   downloaded from the personal area on the Tax Authority site. (Kol Zchut
+//   "טופס 106", updated 14.10.2026.)
+// - Processing time: the official page gives none. Bizportal and one secondary
+//   site give different statutory rules, so the kit shows no promise of a date.
+
+import { estimateRefund } from './refund.js';
+import { checkPayslip } from './payslip.js';
+
+export const REFUND_YEARS_BACK = 6;
+export const CALC_YEARS = [2024, 2025, 2026]; // years refund.js has verified data for
+
+export const LINKS = {
+  form135: { label: 'בקשה להחזר מס (טופס 135) באתר רשות המסים', url: 'https://www.gov.il/he/service/itc135' },
+  form106: { label: 'טופס 106 (כל-זכות): מתי מקבלים ואיך מורידים', url: 'https://www.kolzchut.org.il/he/%D7%98%D7%95%D7%A4%D7%A1_106' },
+  youthPay: { label: 'שכר לבני נוער (כל-זכות)', url: 'https://www.kolzchut.org.il/he/%D7%AA%D7%A9%D7%9C%D7%95%D7%9D_%D7%A9%D7%9B%D7%A8_%D7%9C%D7%91%D7%A0%D7%99_%D7%A0%D7%95%D7%A2%D7%A8' },
+  travel: { label: 'החזר הוצאות נסיעה (כל-זכות)', url: 'https://www.kolzchut.org.il/he/%D7%94%D7%97%D7%96%D7%A8_%D7%94%D7%95%D7%A6%D7%90%D7%95%D7%AA_%D7%A0%D7%A1%D7%99%D7%A2%D7%94' },
+};
+
+// Which tax years can still get a refund on `today` (ISO date).
+// The current year is not open yet: it can be filed only after it ends.
+export function openYears(today) {
+  const y = Number(String(today).slice(0, 4));
+  const years = [];
+  for (let t = y - REFUND_YEARS_BACK; t <= y - 1; t++) years.push(t);
+  const oldest = years[0];
+  return { years, oldest, oldestCloses: `${oldest + REFUND_YEARS_BACK}-12-31`, current: y };
+}
+
+export function daysBetween(fromIso, toIso) {
+  const a = Date.UTC(...isoParts(fromIso)), b = Date.UTC(...isoParts(toIso));
+  return Math.round((b - a) / 86400000);
+}
+function isoParts(iso) { const [y, m, d] = iso.split('-').map(Number); return [y, m - 1, d]; }
+
+// Status of one tax year for a refund request.
+export function yearStatus(year, today) {
+  const o = openYears(today);
+  if (year >= o.current) return { code: 'not_yet', text: `שנת ${year} עוד לא נגמרה. אפשר להגיש עליה בקשה רק מינואר ${year + 1}. מה שתראה כאן הוא תחזית.` };
+  if (year < o.oldest) return { code: 'closed', text: `שנת ${year} כבר סגורה להחזר (אפשר רק ${REFUND_YEARS_BACK} שנים אחורה).` };
+  const closes = `${year + REFUND_YEARS_BACK}-12-31`;
+  const left = daysBetween(today, closes);
+  if (left <= 60) return { code: 'closing', closes, daysLeft: left, text: `שנת ${year} נסגרת ב-${fmtDate(closes)}, בעוד ${left} ימים. אם עבדת אז, זה הזמן.` };
+  return { code: 'open', closes, text: `אפשר לבקש החזר על ${year} עד ${fmtDate(closes)}.` };
+}
+
+// "I don't have a 106": rough annual totals from payslips.
+// Uses the slip's taxable pay if the user has it; gross is only a fallback,
+// because pension and some deductions lower the taxable amount.
+export function annualFromSlips({ months, monthlyTaxable, monthlyGross, monthlyTax }) {
+  const m = Math.max(0, Math.min(12, Math.round(Number(months) || 0)));
+  const base = Number(monthlyTaxable) > 0 ? Number(monthlyTaxable) : Number(monthlyGross) || 0;
+  const warnings = [];
+  if (!(Number(monthlyTaxable) > 0)) warnings.push('חישבנו לפי ברוטו. בתלוש יש בדרך כלל שורה "שכר חייב במס"; אם תכניס אותה, ההערכה תהיה מדויקת יותר.');
+  warnings.push('הערכה לפי חודש ממוצע. החישוב האמיתי נעשה לפי טופס 106, שאפשר להוריד מהאזור האישי באתר רשות המסים.');
+  return { taxableIncome: round2(base * m), taxWithheld: round2((Number(monthlyTax) || 0) * m), months: m, warnings };
+}
+
+// Which question comes next, from what the user has said so far.
+// a = { worked: 'yes'|'no'|'notsure', has: Set|array of 'slip'|'106'|'nothing', year? }
+export function nextSteps(a) {
+  const has = new Set(a.has || []);
+  if (a.worked === 'no') return { done: true, message: 'אם לא עבדת, אין כאן מה לבדוק עדיין. כשתתחיל לעבוד, שמור כל תלוש.' };
+  const steps = [];
+  if (has.has('slip')) steps.push('payslip');
+  if (has.has('106')) steps.push('refund106');
+  if (has.has('slip') && !has.has('106')) steps.push('refundFromSlips');
+  if (has.has('nothing') || steps.length === 0) steps.push('getDocs');
+  return { done: false, steps };
+}
+
+// Combine everything into one ordered result: money first, then problems,
+// then things to know, then what to do now.
+// input = { today, profile: { gender, birthDate?, age?, teen16to18?, soldier?, degree? },
+//           slip?: checkPayslip input, refund?: { year, taxableIncome, taxWithheld, donations? },
+//           slipsAnnual?: annualFromSlips input + year }
+export function buildResult(input) {
+  const today = input.today;
+  const money = [], problems = [], know = [], todo = [], links = new Set();
+  let slipResult = null, refundResult = null, refundSource = null;
+
+  if (input.slip) {
+    slipResult = checkPayslip({ ...input.slip, gender: input.profile?.gender ?? input.slip.gender, birthDate: input.slip.birthDate ?? input.profile?.birthDate, age: input.slip.age ?? input.profile?.age });
+    if (slipResult.shortfall > 0.5) money.push({ kind: 'wage', amount: slipResult.shortfall, title: 'חסר בשכר של החודש', text: `לפי השעות והגיל, שולם לך פחות מהמינימום. חסרים בערך ${shekel(slipResult.shortfall)}.` });
+    const travel = input.slip.travel;
+    if (slipResult.travelExpected && !(Number(travel?.paid) > 0)) money.push({ kind: 'travel', amount: slipResult.travelExpected, title: 'נסיעות שלא שולמו', text: `מגיעים לך בערך ${shekel(slipResult.travelExpected)} נסיעות על החודש הזה.` });
+    const inMoney = new Set(['below_min', ...(money.some(m => m.kind === 'travel') ? ['travel_missing'] : [])]);
+    for (const i of slipResult.issues) if (!inMoney.has(i.code)) problems.push(i.text);
+    for (const n of slipResult.notes) know.push(n);
+    if (slipResult.issues.length) {
+      todo.push('לשמור צילום של התלוש ושל דוח השעות (גם צילום מסך של משמרות).');
+      todo.push('לשאול את המעסיק בנימוס, בכתב (וואטסאפ מספיק): "בדקתי את התלוש לפי שכר המינימום לגילי, ונראה שחסר X. אפשר לבדוק?"');
+      links.add('youthPay');
+      if (slipResult.issues.some(i => i.code.startsWith('travel'))) links.add('travel');
+    }
+  }
+
+  let refundInput = null;
+  if (input.refund) { refundInput = input.refund; refundSource = '106'; }
+  else if (input.slipsAnnual) {
+    const a = annualFromSlips(input.slipsAnnual);
+    refundInput = { year: input.slipsAnnual.year, taxableIncome: a.taxableIncome, taxWithheld: a.taxWithheld };
+    refundSource = 'slips';
+    know.push(...a.warnings);
+  }
+  if (refundInput) {
+    const year = Number(refundInput.year);
+    const st = yearStatus(year, today);
+    if (!CALC_YEARS.includes(year)) {
+      know.push(`למחשבון יש נתונים מאומתים רק ל-${CALC_YEARS.join(', ')}. על ${year} אפשר לבדוק בסימולטור של רשות המסים.`);
+    } else {
+      const p = input.profile || {};
+      refundResult = estimateRefund({ year, gender: p.gender, teen16to18: p.teen16to18, soldier: p.soldier, degree: p.degree, ...refundInput });
+      if (refundResult.refund >= 1) {
+        const title = st.code === 'not_yet' ? `החזר מס צפוי על ${year}` : `החזר מס על ${year}`;
+        money.push({ kind: 'refund', amount: refundResult.refund, title, text: `לפי ${refundSource === '106' ? 'טופס 106' : 'התלושים'}, נוכה ממך מס שכנראה לא היה צריך לנכות: בערך ${shekel(refundResult.refund)}.`, worthFiling: refundResult.worthFiling });
+      } else if (refundResult.owes > 0) {
+        know.push(`לפי החישוב נוכה ממך פחות מס מהנדרש (בערך ${shekel(refundResult.owes)}). אם תגיש בקשה, אולי תצטרך לשלם. כדאי לבדוק עם רואה חשבון לפני שמגישים.`);
+      } else {
+        know.push(`לפי החישוב אין החזר על ${year}: המס שנוכה מתאים למס שהיה צריך לשלם.`);
+      }
+      for (const w of refundResult.warnings) know.push(w);
+    }
+    if (st.code !== 'open') know.unshift(st.text);
+    if (refundResult && refundResult.worthFiling) {
+      if (st.code === 'not_yet') todo.push(`בינואר ${year + 1}: להוריד את טופס 106 (המעסיק חייב לתת עד 31 במרץ) ולבדוק שוב.`);
+      else {
+        todo.push('להוריד את כל טופסי 106 של השנה מהאזור האישי באתר רשות המסים (או לבקש מהמעסיק).');
+        todo.push('להגיש בקשה להחזר (טופס 135) באתר רשות המסים. זה חינם ואפשר לבד; לא צריך לשלם לחברה על זה.');
+        links.add('form135');
+      }
+    }
+  }
+
+  const o = openYears(today);
+  const closing = yearStatus(o.oldest, today);
+  if (closing.code === 'closing') know.push(`${closing.text} (גם להורים ולאחים שעבדו ב-${o.oldest}.)`);
+
+  if (!input.slip && !refundInput) {
+    todo.push('תלוש: המעסיק חייב לתת תלוש כל חודש. אם אין, לבקש (גם בווטסאפ).');
+    todo.push('טופס 106: המעסיק חייב לתת עד 31 במרץ על השנה הקודמת, או ביום האחרון אם עזבת. אפשר גם להוריד מהאזור האישי באתר רשות המסים.');
+    links.add('form106');
+  } else if (refundSource !== '106') links.add('form106');
+
+  money.sort((a, b) => b.amount - a.amount);
+  const total = round2(money.reduce((s, m) => s + m.amount, 0));
+  return {
+    total, money, problems, know: dedupe(know), todo: dedupe(todo),
+    links: [...links].map(k => LINKS[k]),
+    headline: total > 0 ? `אולי מגיעים לך בערך ${shekel(total)}` : 'לא מצאנו כסף שמגיע לך, וזה גם טוב לדעת',
+    disclaimer: 'הערכה בלבד, לא ייעוץ מס או ייעוץ משפטי. שום נתון לא נשלח לשום מקום.',
+    slip: slipResult, refund: refundResult,
+  };
+}
+
+export function shekel(x) { return `${Math.round(x).toLocaleString('he-IL')} ₪`; }
+export function fmtDate(iso) { const [y, m, d] = iso.split('-'); return `${Number(d)}.${Number(m)}.${y}`; }
+function dedupe(a) { return [...new Set(a)]; }
+function round2(x) { return Math.round(x * 100) / 100; }

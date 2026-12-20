@@ -1,0 +1,106 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { openYears, yearStatus, annualFromSlips, nextSteps, buildResult, daysBetween } from '../kit.js';
+
+const TODAY = '2026-12-20';
+
+test('open years in Dec 2026 are 2020-2025 (gov.il example)', () => {
+  const o = openYears(TODAY);
+  assert.deepEqual(o.years, [2020, 2021, 2022, 2023, 2024, 2025]);
+  assert.equal(o.oldestCloses, '2026-12-31');
+});
+
+test('2020 is closing in 11 days; 2021 is open until end of 2027', () => {
+  const s = yearStatus(2020, TODAY);
+  assert.equal(s.code, 'closing');
+  assert.equal(s.daysLeft, 11);
+  assert.equal(yearStatus(2021, TODAY).closes, '2027-12-31');
+  assert.equal(yearStatus(2021, TODAY).code, 'open');
+});
+
+test('current year cannot be filed yet; 2019 is closed', () => {
+  assert.equal(yearStatus(2026, TODAY).code, 'not_yet');
+  assert.equal(yearStatus(2019, TODAY).code, 'closed');
+  assert.equal(openYears('2027-01-05').years[0], 2021);
+});
+
+test('daysBetween crosses months', () => {
+  assert.equal(daysBetween('2026-12-20', '2027-01-01'), 12);
+});
+
+test('annual from slips prefers taxable pay and warns when only gross is given', () => {
+  const a = annualFromSlips({ months: 4, monthlyTaxable: 3000, monthlyGross: 3200, monthlyTax: 150 });
+  assert.equal(a.taxableIncome, 12000);
+  assert.equal(a.taxWithheld, 600);
+  assert.equal(a.warnings.length, 1);
+  const b = annualFromSlips({ months: 13, monthlyGross: 1000, monthlyTax: 10 });
+  assert.equal(b.months, 12);
+  assert.equal(b.warnings.length, 2);
+});
+
+test('routing: slip without 106 also estimates refund from slips; nothing -> how to get docs', () => {
+  assert.deepEqual(nextSteps({ worked: 'yes', has: ['slip'] }).steps, ['payslip', 'refundFromSlips']);
+  assert.deepEqual(nextSteps({ worked: 'yes', has: ['slip', '106'] }).steps, ['payslip', 'refund106']);
+  assert.deepEqual(nextSteps({ worked: 'yes', has: ['nothing'] }).steps, ['getDocs']);
+  assert.equal(nextSteps({ worked: 'no' }).done, true);
+});
+
+test('typical teen: underpaid slip + tax withheld in 2025 -> both amounts, refund first', () => {
+  const r = buildResult({
+    today: TODAY,
+    profile: { gender: 'm', age: 17, teen16to18: true },
+    slip: { month: '2026-07', hours: 80, basePay: 2240, travel: { workDays: 10, paid: 0, farePerDay: 12 } },
+    refund: { year: 2025, taxableIncome: 24000, taxWithheld: 900 },
+  });
+  assert.equal(r.money[0].kind, 'refund');
+  assert.equal(r.money[0].amount, 900);
+  const kinds = r.money.map(m => m.kind).sort();
+  assert.deepEqual(kinds, ['refund', 'travel', 'wage']);
+  assert.equal(r.money.find(m => m.kind === 'travel').amount, 120);
+  assert.equal(r.money.find(m => m.kind === 'wage').amount, Math.round((30.92 * 80 - 2240) * 100) / 100);
+  assert.ok(r.total > 1000);
+  assert.ok(r.todo.some(t => t.includes('טופס 135')));
+  assert.ok(r.links.some(l => l.url.includes('itc135')));
+  // 2020 closing reminder is shown to everyone in late December 2026
+  assert.ok(r.know.some(k => k.includes('2020') && k.includes('11 ימים')));
+});
+
+test('current-year estimate is a forecast: no "file now" step, a January step instead', () => {
+  const r = buildResult({ today: TODAY, profile: { gender: 'f' }, refund: { year: 2026, taxableIncome: 30000, taxWithheld: 700 } });
+  assert.equal(r.money[0].amount, 700);
+  assert.ok(r.money[0].title.includes('צפוי'));
+  assert.ok(r.todo.some(t => t.includes('בינואר 2027')));
+  assert.ok(!r.todo.some(t => t.includes('להגיש בקשה')));
+});
+
+test('a year without verified data (2022) gives no number, only a pointer', () => {
+  const r = buildResult({ today: TODAY, profile: { gender: 'm' }, refund: { year: 2022, taxableIncome: 30000, taxWithheld: 700 } });
+  assert.equal(r.money.length, 0);
+  assert.ok(r.know.some(k => k.includes('2022')));
+});
+
+test('owing tax is shown as a warning, never as money', () => {
+  const r = buildResult({ today: TODAY, profile: { gender: 'm' }, refund: { year: 2025, taxableIncome: 150000, taxWithheld: 1000 } });
+  assert.equal(r.money.length, 0);
+  assert.ok(r.know.some(k => k.includes('רואה חשבון')));
+});
+
+test('refund estimated from slips is labelled as such', () => {
+  const r = buildResult({ today: TODAY, profile: { gender: 'm', teen16to18: true }, slipsAnnual: { year: 2025, months: 6, monthlyTaxable: 4000, monthlyTax: 120 } });
+  assert.equal(r.money[0].amount, 720);
+  assert.ok(r.money[0].text.includes('התלושים'));
+});
+
+test('nothing in hand: how to get a payslip and a 106', () => {
+  const r = buildResult({ today: TODAY, profile: {} });
+  assert.equal(r.total, 0);
+  assert.ok(r.todo.some(t => t.includes('31 במרץ')));
+  assert.ok(r.links.some(l => l.url.includes('kolzchut')));
+});
+
+test('legal slip, no refund -> calm headline, no problems', () => {
+  const r = buildResult({ today: TODAY, profile: { gender: 'm', age: 16 }, slip: { month: '2026-07', hours: 100, basePay: 2794 } });
+  assert.equal(r.total, 0);
+  assert.equal(r.problems.length, 0);
+  assert.ok(r.headline.includes('לא מצאנו'));
+});
