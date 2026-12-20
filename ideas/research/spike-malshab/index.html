@@ -35,6 +35,13 @@
   <p class="sub">כל התהליך, מצו ראשון ועד שיבוץ, בדף אחד. כל עובדה עם מקור, ואיפה שהמקורות סותרים, כתוב.</p>
   <div class="banner"><strong>ניסוי מחקרי, לא פורסם.</strong> לא קשור לצה"ל, ולא מכיל שום מידע חסוי על מבחנים. המידע הקובע הוא תמיד באתר "מתגייסים" ובזימון שלך.</div>
 
+  <section id="now" style="border-color:#2f6b4f">
+    <h2>📅 מה עליי לעשות החודש?</h2>
+    <label for="grade">אני בכיתה</label>
+    <select id="grade" style="font:inherit;padding:6px;margin-inline-start:6px"><option value="10">י'</option><option value="11">י"א</option><option value="12" selected>י"ב</option></select>
+    <div id="nowOut" aria-live="polite"></div>
+  </section>
+
   <section id="changes" style="border-color:#ecd9a8;background:#fffaf0"></section>
 
   <div id="steps"></div>
@@ -63,6 +70,7 @@
 </main>
 <script type="module">
 import { STEPS, SOURCES, CONFLICTS, CHANGES, kabaBand, isStale } from './steps.js';
+import { whatNow, CONFIDENCE_LABEL } from './now.js';
 
 const md = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>');
 const srcLink = k => {
@@ -106,6 +114,18 @@ cl.addEventListener('change', e => {
   done[id] = e.target.checked;
   try { localStorage.setItem(KEY, JSON.stringify(done)); } catch {}
 });
+
+const MONTHS = ['ינואר','פברואר','מרץ','אפריל','מאי','יוני','יולי','אוגוסט','ספטמבר','אוקטובר','נובמבר','דצמבר'];
+const TAG = { official: '#e7f3ec', unofficial: '#fdf6e8', old: '#fdeeee' };
+function renderNow() {
+  const r = whatNow(document.getElementById('grade').value, new Date().toISOString().slice(0, 10));
+  const item = x => `<li>${md(x.text)} <span style="background:${TAG[x.confidence]};border-radius:4px;padding:0 4px;font-size:.75rem">${CONFIDENCE_LABEL[x.confidence]}</span>${x.step ? ` <a href="#${x.step}" style="font-size:.8rem">לשלב</a>` : ''}</li>`;
+  document.getElementById('nowOut').innerHTML =
+    `<p class="label">עכשיו (${MONTHS[r.month - 1]})</p><ul>${r.now.map(item).join('') || '<li>אין משהו מיוחד החודש.</li>'}</ul>` +
+    (r.soon.length ? `<p class="label">בחודשיים הקרובים</p><ul>${r.soon.map(x => item({ ...x, text: `(${MONTHS[x.month - 1]}) ${x.text}` })).join('')}</ul>` : '');
+}
+document.getElementById('grade').addEventListener('change', renderNow);
+renderNow();
 </script>
 </body>
 </html>
