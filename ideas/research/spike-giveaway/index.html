@@ -89,6 +89,16 @@
 @noa_bakes
 @dana_k
 @avi99</textarea>
+    <details>
+      <summary>הדבקתם תגובות מהפוסט (עם שעות, "השב", אימוג'ים)? להמיר לרשימת כרטיסים</summary>
+      <div class="row">
+        <div><label for="ownHandle">שם המשתמש של העסק</label><input id="ownHandle" dir="ltr" placeholder="salon_mor"></div>
+        <div><label for="rule">כלל</label><select id="rule"><option value="per-person">מגיב אחד = כרטיס אחד</option><option value="per-tag">כרטיס לכל חבר מתויג</option></select></div>
+      </div>
+      <label for="minTags">מינימום חברים מתויגים (0 = לא צריך)</label><input id="minTags" type="number" min="0" value="0">
+      <button type="button" class="secondary" id="convBtn">להמיר</button>
+      <div id="convOut"></div>
+    </details>
     <button type="button" id="fpBtn">שלב א: טביעת אצבע</button>
     <div id="fpOut"></div>
     <div class="row">
@@ -104,6 +114,7 @@
 
 <script type="module">
 import { checkEligibility, parseEntrants, fingerprint, draw, draftRules, postLines, recordText } from './giveaway.js';
+import { parseComments, ticketOwner } from './comments.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
@@ -155,6 +166,14 @@ $('rulesBtn').onclick = () => {
   $('rulesOut').textContent = draftRules(d) + '\n\n— שורות לכל פוסט —\n' + postLines(d).join('\n');
 };
 
+$('convBtn').onclick = () => {
+  const r = parseComments($('entrants').value, { ownHandle: $('ownHandle').value, rule: $('rule').value, minTags: $('minTags').value });
+  $('entrants').value = r.tickets.join('\n');
+  const ex = r.excluded.length ? `<div>לא נכנסו: ${r.excluded.map(e => `${esc(e.handle)} (${esc(e.why)})`).join(', ')}</div>` : '';
+  $('convOut').innerHTML = `<div class="result"><div>${r.people.length} משתתפים, ${r.tickets.length} כרטיסים. הרשימה למעלה הוחלפה; לבדוק אותה לפני שלב א.</div>${ex}
+    <ul>${r.warnings.map(w => `<li>${esc(w)}</li>`).join('')}</ul></div>`;
+};
+
 $('fpBtn').onclick = async () => {
   const list = parseEntrants($('entrants').value);
   const fp = await fingerprint(list);
@@ -167,7 +186,7 @@ $('drawBtn').onclick = async () => {
     const list = parseEntrants($('entrants').value);
     const r = await draw(list, $('seed').value, Number($('nWinners').value) || 1);
     const rec = recordText({ ...r, business: $('business').value, createdAt: new Date().toISOString() });
-    $('drawOut').innerHTML = `<div class="result exempt"><strong>הזוכים: ${r.winners.map(esc).join(', ')}</strong>
+    $('drawOut').innerHTML = `<div class="result exempt"><strong>הזוכים: ${r.winners.map(w => esc(ticketOwner(w)) + (w.includes('#') ? ` (כרטיס ${esc(w)})` : '')).join(', ')}</strong>
       <pre>${esc(rec)}</pre><button type="button" class="secondary" id="dl">הורדת קובץ התיעוד</button></div>`;
     $('dl').onclick = () => {
       const a = document.createElement('a');
