@@ -25,6 +25,11 @@
   .tag.urgent { background:#fdecea; color:var(--red); }
   a.wa { background:var(--green); color:#fff; text-decoration:none; padding:8px 12px; border-radius:8px; white-space:nowrap; align-self:center; }
   .empty { text-align:center; color:var(--muted); padding:24px; }
+  .map { background:#fff; border:1px solid var(--line); border-radius:10px; padding:14px; margin-bottom:16px; }
+  .map h2 { font-size:1.05rem; margin:0 0 4px; } .map .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin:12px 0; }
+  .map label { font-size:.9rem; font-weight:600; } .map select { display:block; width:100%; font:inherit; padding:6px; border:1px solid var(--line); border-radius:8px; background:#fff; }
+  .report { color:var(--muted); margin:0 0 12px; }
+  [hidden] { display:none !important; }
   footer { color:var(--muted); font-size:.85rem; margin-top:24px; }
 </style>
 </head>
@@ -41,9 +46,12 @@
     <input type="datetime-local" id="now">
   </div>
 
+  <div class="map" id="map" hidden></div>
+  <p class="report" id="report" aria-live="polite"></p>
+
   <div id="out"><p class="empty">טען דוגמה או קובץ.</p></div>
 
-  <footer>עמודות בקובץ: שם, טלפון, שירות, התקבל, סטטוס (חדש / נשלחה הצעה / נסגר / לא רלוונטי), נשלחה_הצעה, מעקב_אחרון, מספר_מעקבים. מעקב אחרי 3 ימים, עד 2 מעקבים. בשבת אין פעולות.</footer>
+  <footer>אפשר לטעון קובץ CSV מכל מערכת ולהתאים את העמודות. העמודות של הגיליון: שם, טלפון, שירות, התקבל, סטטוס (חדש / נשלחה הצעה / נסגר / לא רלוונטי), נשלחה_הצעה, מעקב_אחרון, מספר_מעקבים. מעקב אחרי 3 ימים, עד 2 מעקבים. בשבת אין פעולות.</footer>
 </main>
 <script src="leads.js"></script>
 <script>
@@ -79,13 +87,43 @@
   }
 
   document.getElementById('demo').onclick = function () {
+    document.getElementById('map').hidden = true; document.getElementById('report').textContent = '';
     fetch('sample-leads.csv').then(function (r) { return r.text(); })
       .then(function (t) { rows = parseCsv(t); render(); });
   };
   document.getElementById('file').onchange = function (e) {
     var f = e.target.files[0]; if (!f) return;
-    f.text().then(function (t) { rows = parseCsv(t); render(); });
+    f.arrayBuffer().then(function (buf) {
+      var text;
+      // אקסל ישראלי ישן שומר CSV בקידוד windows-1255; אם זה לא UTF-8 תקין, מנסים אותו.
+      try { text = new TextDecoder('utf-8', { fatal: true }).decode(buf); }
+      catch (err) { text = new TextDecoder('windows-1255').decode(buf); }
+      showMapping(parseCsv(text));
+    });
+    e.target.value = '';
   };
+
+  function showMapping(foreign) {
+    var box = document.getElementById('map'), report = document.getElementById('report');
+    report.textContent = '';
+    if (!foreign.length) { box.hidden = true; report.textContent = 'הקובץ ריק או שאין בו שורות.'; return; }
+    var heads = Object.keys(foreign[0]).filter(function (h) { return h !== '_row'; });
+    var guess = guessColumns(heads);
+    box.innerHTML = '<h2>איזו עמודה היא מה?</h2><div class="msg">ניחשנו לפי הכותרות. אפשר לתקן. ' + foreign.length + ' שורות בקובץ.</div><div class="grid">' +
+      Object.keys(COLUMN_ALIASES).map(function (f) {
+        return '<label>' + f.replace(/_/g, ' ') + (f === 'שם' || f === 'טלפון' ? ' *' : '') + '<select data-f="' + f + '"><option value="">אין</option>' +
+          heads.map(function (h) { return '<option value="' + esc(h) + '"' + (guess[f] === h ? ' selected' : '') + '>' + esc(h) + '</option>'; }).join('') + '</select></label>';
+      }).join('') + '</div><button class="primary" id="doImport">ייבא</button>';
+    box.hidden = false;
+    document.getElementById('doImport').onclick = function () {
+      var map = {};
+      box.querySelectorAll('select').forEach(function (s) { if (s.value) map[s.dataset.f] = s.value; });
+      try {
+        var rep = importLeads(foreign, map, [], new Date(nowInput.value));
+        rows = rep.added; report.textContent = importSummary(rep); box.hidden = true; render();
+      } catch (err) { report.textContent = err.message; }
+    };
+  }
   nowInput.onchange = render;
 </script>
 </body>

@@ -72,6 +72,7 @@ function load() {
     _active: null
   };
   const alerts = [];
+  const answer = { value: 'YES' };
   const triggers = [];
   const chain = (obj) => new Proxy(obj, { get: (t, k) => (k in t ? t[k] : () => chain(t)) });
   const ctx = {
@@ -79,7 +80,8 @@ function load() {
     SpreadsheetApp: {
       getActive: () => ss,
       getUi: () => ({
-        alert: (m) => alerts.push(m),
+        alert: (...a) => { alerts.push(a.length > 1 ? a[1] : a[0]); return a.length > 2 ? answer.value : 'OK'; },
+        ButtonSet: { YES_NO: 'YES_NO' }, Button: { YES: 'YES', NO: 'NO' },
         createMenu: () => chain({ addToUi: () => {} })
       }),
       newDataValidation: () => {
@@ -104,7 +106,7 @@ function load() {
   vm.createContext(ctx);
   vm.runInContext(fs.readFileSync(path.join(ROOT, 'leads.js'), 'utf8'), ctx, { filename: 'leads.js' });
   vm.runInContext(fs.readFileSync(path.join(ROOT, 'Code.gs'), 'utf8'), ctx, { filename: 'Code.gs' });
-  return { ctx, ss, alerts, triggers };
+  return { ctx, ss, alerts, triggers, answer };
 }
 
 const d = (...a) => new FakeDate(...a);
@@ -210,4 +212,46 @@ test('חסרה עמודה → שגיאה ברורה בעברית, לא כתיב�
   ss._active = leads;
   leads.active = 2;
   assert.throws(() => ctx.markFollowUpSent(), /חסרה עמודה "מספר_מעקבים"/);
+});
+
+test('הגדרות: תבנית ומספר ימים שבעל העסק שינה עובדים, setup לא דורס אותם, וערך שגוי נותן אזהרה', () => {
+  const { ctx, ss } = load();
+  ctx.setup();
+  const set = ss.getSheetByName('הגדרות');
+  const row = (label) => set.data.find((r) => r[0] === label);
+  row('הודעה לליד חדש')[1] = 'שלום {שם}, כאן אבי מהשיפוצים';
+  row('מעקב אחרי כמה ימים')[1] = 'שלושה';
+  ctx.setup();
+  ss.getSheetByName('לידים').appendRow(['דנה לוי', '050-1234567', 'מטבח', d(2026, 11, 17, 9), 'חדש', '', '', 0, '', '']);
+  ctx.refreshToday();
+  const today = ss.getSheetByName('היום').data;
+  assert.strictEqual(today[1][4], 'שלום דנה, כאן אבי מהשיפוצים');
+  assert.ok(today.some((r) => r[0] === '⚠️' && /מעקב אחרי כמה ימים/.test(r[4])));
+});
+
+test('ייבוא: מוסיף לידים חדשים בלי לגעת בקיימים; פעם שנייה לא מכפיל; "לא" לא כותב כלום', () => {
+  const { ctx, ss, alerts, answer } = load();
+  ctx.setup();
+  const leads = ss.getSheetByName('לידים');
+  leads.appendRow(['דנה לוי', 501234567, 'מטבח', d(2026, 11, 16), 'נשלחה הצעה', d(2026, 11, 16), '', 1, 9000, 'שלי']);
+  const before = JSON.stringify(leads.data[1]);
+  ctx.importFromSheet();
+  assert.match(alerts.at(-1), /צריך גיליון בשם "ייבוא"/);
+  const imp = ss.insertSheet('ייבוא');
+  imp.appendRow(['Phone', 'שם הלקוח', 'נושא', 'תאריך יצירה']);
+  imp.appendRow(['+972-50-123-4567', 'דנה לוי', 'מטבח', '16/12/2026 08:00:12']);
+  imp.appendRow(['052-7654321', '=IMPORTXML("http://x","//a")', 'גג', '15/12/2026 08:00:12']);
+  answer.value = 'NO';
+  ctx.importFromSheet();
+  assert.strictEqual(leads.getLastRow(), 2);
+  answer.value = 'YES';
+  ctx.importFromSheet();
+  assert.strictEqual(leads.getLastRow(), 3);
+  assert.strictEqual(JSON.stringify(leads.data[1]), before);
+  assert.match(alerts.at(-1), /נוספו 1 לידים\. 1 כבר היו/);
+  ctx.importFromSheet();
+  assert.strictEqual(leads.getLastRow(), 3);
+  for (const s of ['לידים', 'היום']) for (const r of ss.getSheetByName(s).data) for (const c of r) {
+    if (typeof c === 'string' && c.startsWith('=')) assert.match(c, /^=HYPERLINK\("https:\/\/wa\.me/);
+  }
 });
