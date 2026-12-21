@@ -55,7 +55,7 @@
     <label for="withheld">מס הכנסה שנוכה בשנה <span class="hint">(סכום מכל טופסי 106: שדה 042)</span></label>
     <input id="withheld" type="number" min="0" step="any" inputmode="numeric" placeholder="למשל 3200" required>
 
-    <label class="check"><input type="checkbox" id="teen"> הייתי בגיל 16–18 בשנה הזו</label>
+    <label class="check"><input type="checkbox" id="teen"> כל השנה הזו הייתי בן/בת 16 או 17 (עוד לא 18)</label>
     <label class="check"><input type="checkbox" id="isSoldier"> השתחררתי משירות צבאי או לאומי ב-3 השנים שלפני כן או במהלכה</label>
     <div id="soldier">
       <div class="row">
@@ -119,10 +119,10 @@
   function table135(p) {
     const q = { salary: p.taxableIncome, taxWithheld: p.taxWithheld, pension: Number($('pens').value) || 0, donations: p.donations,
       soldier: p.soldier, degree: p.degree };
-    const rows = form135Rows(q).map(r => `<tr><td><b>${esc(r.code)}</b>${r.verify ? ' *' : ''}</td><td>${esc(r.label)}<br><span class="hint">${esc(r.from)}</span></td><td>${typeof r.value === 'number' && r.value > 999 ? r.value.toLocaleString('he-IL') : esc(r.value)}</td></tr>`).join('');
+    const rows = form135Rows(q).map(r => `<tr><td><b>${esc(r.code)}</b></td><td>${esc(r.label)}<br><span class="hint">${esc(r.from)}</span></td><td>${typeof r.value === 'number' && r.value > 999 ? r.value.toLocaleString('he-IL') : esc(r.value)}</td></tr>`).join('');
     return `<h3>תעתיק לטופס 135 (שנת ${p.year})</h3>
       <table><tr><td><b>שדה</b></td><td><b>מה</b></td><td><b>מה לכתוב</b></td></tr>${rows}</table>
-      <p class="hint">לפי הטופס המודפס של רשות המסים לשנת 2025 (<a href="${FORM135_SOURCE}">PDF</a>). * = מספר שדה שכדאי לוודא מול הטופס. אם אינך נשוי/אה, הכול בעמודה של "בן הזוג הרשום". בטופס המקוון רוב השדות נמשכים מ-106 לבד; הטבלה עוזרת לבדוק אותם.</p>
+      <p class="hint">לפי הטופס המודפס של רשות המסים לשנת 2025 (<a href="${FORM135_SOURCE}">PDF</a>). המספרים הם של עמודת "בן הזוג הרשום", שבה ממלא גם מי שלא נשוי/אה. הטבלה לא מתאימה למי שהייתה לו גם הכנסה מעסק או מחו"ל (טופס 1301). בטופס המקוון רוב השדות נמשכים מ-106 לבד; הטבלה עוזרת לבדוק אותם.</p>
       <p><b>לצרף:</b></p><ul class="w">${attachments(q).map(a => `<li>${esc(a)}</li>`).join('')}</ul>`;
   }
   $('f').addEventListener('submit', e => {

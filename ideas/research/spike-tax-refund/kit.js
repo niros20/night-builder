@@ -17,6 +17,7 @@
 
 import { estimateRefund } from './refund.js';
 import { checkPayslip } from './payslip.js';
+import { filingRoute, teenPoint, docsFor135, FILING_SOURCES } from './filing.js';
 
 export const REFUND_YEARS_BACK = 6;
 export const CALC_YEARS = [2024, 2025, 2026]; // years refund.js has verified data for
@@ -24,6 +25,7 @@ export const CALC_YEARS = [2024, 2025, 2026]; // years refund.js has verified da
 export const LINKS = {
   form135: { label: 'בקשה להחזר מס (טופס 135) באתר רשות המסים', url: 'https://www.gov.il/he/service/itc135' },
   form106: { label: 'טופס 106 (כל-זכות): מתי מקבלים ואיך מורידים', url: 'https://www.kolzchut.org.il/he/%D7%98%D7%95%D7%A4%D7%A1_106' },
+  booklet: { label: 'חוברת רשות המסים 2025: מי חייב בדוח שנתי (עמ\' 3–7)', url: FILING_SOURCES.booklet },
   youthPay: { label: 'שכר לבני נוער (כל-זכות)', url: 'https://www.kolzchut.org.il/he/%D7%AA%D7%A9%D7%9C%D7%95%D7%9D_%D7%A9%D7%9B%D7%A8_%D7%9C%D7%91%D7%A0%D7%99_%D7%A0%D7%95%D7%A2%D7%A8' },
   travel: { label: 'החזר הוצאות נסיעה (כל-זכות)', url: 'https://www.kolzchut.org.il/he/%D7%94%D7%97%D7%96%D7%A8_%D7%94%D7%95%D7%A6%D7%90%D7%95%D7%AA_%D7%A0%D7%A1%D7%99%D7%A2%D7%94' },
 };
@@ -83,11 +85,13 @@ export function nextSteps(a) {
 // Combine everything into one ordered result: money first, then problems,
 // then things to know, then what to do now.
 // input = { today, profile: { gender, birthDate?, age?, teen16to18?, soldier?, degree? },
+//           extra?: string[] (keys of EXTRA_INCOME: income besides the salary),
 //           slip?: checkPayslip input, refund?: { year, taxableIncome, taxWithheld, donations? },
 //           slipsAnnual?: annualFromSlips input + year }
 export function buildResult(input) {
   const today = input.today;
   const money = [], problems = [], know = [], todo = [], links = new Set();
+  let route = null, docs = [];
   let slipResult = null, refundResult = null, refundSource = null;
 
   if (input.slip) {
@@ -118,12 +122,22 @@ export function buildResult(input) {
   if (refundInput) {
     const year = Number(refundInput.year);
     const st = yearStatus(year, today);
+    const p = input.profile || {};
+    // Age in the tax year, not today: a birth date beats the manual flag.
+    const teenAge = p.birthDate ? teenPoint(p.birthDate, year) : (p.teen16to18 ? 'yes' : 'no');
+    const teen = teenAge === 'yes';
+    route = filingRoute({ year, taxableIncome: refundInput.taxableIncome, birthDate: p.birthDate, extra: input.extra });
     if (!CALC_YEARS.includes(year)) {
       know.push(`למחשבון יש נתונים מאומתים רק ל-${CALC_YEARS.join(', ')}. על ${year} אפשר לבדוק בסימולטור של רשות המסים.`);
     } else {
-      const p = input.profile || {};
-      refundResult = estimateRefund({ year, gender: p.gender, teen16to18: p.teen16to18, soldier: p.soldier, degree: p.degree, ...refundInput });
-      if (refundResult.refund >= 1) {
+      refundResult = estimateRefund({ year, gender: p.gender, teen16to18: teen, soldier: p.soldier, degree: p.degree, ...refundInput });
+      if (teenAge === 'maybe') {
+        const more = round2(estimateRefund({ year, gender: p.gender, teen16to18: true, soldier: p.soldier, degree: p.degree, ...refundInput }).refund - refundResult.refund);
+        if (more >= 1) know.push(`ב-${year} מלאו לך 16 או 18. יש נקודת זיכוי לנוער, והמקור לא אומר איך סופרים אותה בשנה כזאת. לא ספרנו אותה; אם היא מגיעה לך, ההחזר יכול להיות גבוה בעד ${shekel(more)}.`);
+      }
+      if (route.form === '1301' && (input.extra || []).length) {
+        know.push(`לפי המשכורת בלבד ${refundResult.refund >= 1 ? `יוצא החזר של בערך ${shekel(refundResult.refund)}` : 'לא יוצא החזר'}, אבל ההכנסה הנוספת לא נכללה. היא יכולה להקטין את ההחזר ואפילו להפוך אותו לחוב, ולכן לא ספרנו אותו.`);
+      } else if (refundResult.refund >= 1) {
         const title = st.code === 'not_yet' ? `החזר מס צפוי על ${year}` : `החזר מס על ${year}`;
         money.push({ kind: 'refund', amount: refundResult.refund, title, text: `לפי ${refundSource === '106' ? 'טופס 106' : 'התלושים'}, נוכה ממך מס שכנראה לא היה צריך לנכות: בערך ${shekel(refundResult.refund)}.`, worthFiling: refundResult.worthFiling });
       } else if (refundResult.owes > 0) {
@@ -134,14 +148,30 @@ export function buildResult(input) {
       for (const w of refundResult.warnings) know.push(w);
     }
     if (st.code !== 'open') know.unshift(st.text);
-    if (refundResult && refundResult.worthFiling) {
+    if (route.form === '1301') {
+      know.push(...route.reasons, ...route.notes);
+      todo.push(route.duty === 'must'
+        ? `לבדוק דוח שנתי (טופס 1301) על ${year}: כנראה צריך להגיש אותו גם בלי קשר להחזר, ויש לו מועד אחרון. כדאי להיעזר ברשות המסים או ברואה חשבון.`
+        : `לא להשתמש בטופס 135. אם רוצים החזר על ${year}, מבקשים אותו בדוח שנתי (טופס 1301). לברר ברשות המסים אם יש גם חובה להגיש.`);
+      links.add('booklet');
+    } else if (refundResult && refundResult.worthFiling) {
       if (st.code === 'not_yet') todo.push(`בינואר ${year + 1}: להוריד את טופס 106 (המעסיק חייב לתת עד 31 במרץ) ולבדוק שוב.`);
       else {
         todo.push('להוריד את כל טופסי 106 של השנה מהאזור האישי באתר רשות המסים (או לבקש מהמעסיק).');
         todo.push('להגיש בקשה להחזר (טופס 135) באתר רשות המסים. זה חינם ואפשר לבד; לא צריך לשלם לחברה על זה.');
         links.add('form135');
+        docs = docsFor135({ soldier: p.soldier, degree: p.degree, donations: refundInput.donations });
+        know.push('טופס 135 הוא בקשה להחזר, לא דוח שנתי: הוא למי שלא חייב בדוח. מי שהייתה לו גם הכנסה מעסק או מחו"ל צריך טופס אחר (1301).');
       }
     }
+  }
+
+  const extra = input.extra || [];
+  if (!refundInput && extra.length) {
+    route = filingRoute({ year: openYears(today).current - 1, taxableIncome: 0, extra });
+    know.push(...route.reasons);
+    todo.push('על ההכנסה הנוספת: לברר ברשות המסים אם צריך להגיש דוח שנתי (טופס 1301).');
+    links.add('booklet');
   }
 
   const o = openYears(today);
@@ -158,8 +188,9 @@ export function buildResult(input) {
   const total = round2(money.reduce((s, m) => s + m.amount, 0));
   return {
     total, money, problems, know: dedupe(know), todo: dedupe(todo),
+    docs, route,
     links: [...links].map(k => LINKS[k]),
-    headline: !input.slip && !refundInput ? 'עוד אין מה לבדוק: קודם צריך תלוש או טופס 106. ככה משיגים אותם:' : total > 0 ? `אולי מגיעים לך בערך ${shekel(total)}` : 'לא מצאנו כסף שמגיע לך, וזה גם טוב לדעת',
+    headline: !input.slip && !refundInput ? 'עוד אין מה לבדוק: קודם צריך תלוש או טופס 106. ככה משיגים אותם:' : total > 0 ? `אולי מגיעים לך בערך ${shekel(total)}` : route?.form === '1301' ? 'צריך בדיקה אחרת: כנראה מתאים לך דוח שנתי ולא בקשה להחזר' : 'לא מצאנו כסף שמגיע לך, וזה גם טוב לדעת',
     disclaimer: 'הערכה בלבד, לא ייעוץ מס או ייעוץ משפטי. שום נתון לא נשלח לשום מקום.',
     slip: slipResult, refund: refundResult,
   };

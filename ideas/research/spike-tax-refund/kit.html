@@ -13,14 +13,14 @@
   .sub { color: var(--muted); margin: 0 0 16px; font-size: .95rem; }
   .step { background: var(--card); border:1px solid var(--line); border-radius: 14px; padding: 16px; margin-bottom: 14px; }
   .step h2 { font-size: 1.1rem; margin: 0 0 10px; }
-  .hidden { display:none; }
+  .hidden { display:none !important; }
   .choices { display:grid; gap:8px; }
   .choice { display:flex; align-items:center; gap:10px; border:1px solid var(--line); border-radius:10px; padding:12px; background:#fff; font-size:1rem; cursor:pointer; text-align:right; width:100%; color:var(--ink); }
   .choice[aria-pressed="true"], .choice:has(input:checked) { border-color: var(--accent); background:#eef7f3; }
   .choice input { width:20px; height:20px; margin:0; }
   label.f { display:block; margin: 10px 0 4px; font-weight:600; font-size:.95rem; }
   .hint { display:block; color:var(--muted); font-weight:400; font-size:.85rem; }
-  input[type=number], input[type=month], select { width:100%; padding:10px; font-size:1rem; border:1px solid var(--line); border-radius:8px; background:#fff; }
+  input[type=number], input[type=month], input[type=date], select { width:100%; padding:10px; font-size:1rem; border:1px solid var(--line); border-radius:8px; background:#fff; }
   .row { display:grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .next { margin-top:14px; width:100%; padding:14px; font-size:1.05rem; border:0; border-radius:10px; background:var(--accent); color:#fff; font-weight:700; cursor:pointer; }
   .total { font-size: 1.5rem; font-weight: 800; color: var(--accent); margin: 4px 0 12px; }
@@ -52,7 +52,7 @@
   <section class="step hidden" id="s2">
     <h2>2. קצת עליך</h2>
     <div class="row">
-      <div><label class="f" for="age">גיל היום</label><input id="age" type="number" inputmode="numeric" min="13" max="40" value="17"></div>
+      <div><label class="f" for="birth">תאריך לידה <span class="hint">הכללים תלויים בגיל באותה שנה</span></label><input id="birth" type="date" min="1980-01-01" max="2013-12-31"></div>
       <div><label class="f" for="gender">מין <span class="hint">משפיע על נקודות זיכוי</span></label>
         <select id="gender"><option value="m">זכר</option><option value="f">נקבה</option></select></div>
     </div>
@@ -62,6 +62,9 @@
       <label class="choice"><input type="checkbox" name="has" value="106"> טופס 106 (הסיכום השנתי מהמעסיק)</label>
       <label class="choice"><input type="checkbox" name="has" value="nothing"> כלום / לא יודע איפה</label>
     </div>
+    <h2 style="margin-top:16px">חוץ מהמשכורת, היה לך גם אחד מאלה? <span class="hint">אם לא, להשאיר ריק. זה קובע איזה טופס מגישים</span></h2>
+    <div class="choices" id="extras"></div>
+    <p id="birthMsg" class="hint hidden" style="color:var(--bad)" role="alert">צריך תאריך לידה כדי לדעת איזה שכר מינימום ואיזה זיכוי מגיעים לך.</p>
     <button class="next" id="go2">המשך</button>
   </section>
 
@@ -109,11 +112,13 @@
 
 <script type="module">
   import { buildResult, nextSteps, shekel } from './kit.js';
+  import { EXTRA_INCOME } from './filing.js';
   import { itemsToLines, parse106, combine106 } from './form106.js';
   const $ = id => document.getElementById(id);
   const num = id => { const v = $(id).value; return v === '' ? undefined : Number(v); };
   const TODAY = new Date().toISOString().slice(0, 10);
   let steps = [];
+  $('extras').innerHTML = Object.entries(EXTRA_INCOME).map(([k, e]) => `<label class="choice"><input type="checkbox" name="extra" value="${k}"> ${e.label}</label>`).join('');
 
   document.querySelectorAll('[data-worked]').forEach(b => b.addEventListener('click', () => {
     document.querySelectorAll('[data-worked]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
@@ -127,6 +132,8 @@
 
   $('go2').addEventListener('click', () => {
     const has = [...document.querySelectorAll('input[name=has]:checked')].map(x => x.value);
+    $('birthMsg').classList.toggle('hidden', !!$('birth').value);
+    if (!$('birth').value) { $('birth').focus(); return; }
     steps = nextSteps({ worked: 'yes', has }).steps;
     $('sSlip').classList.toggle('hidden', !steps.includes('payslip'));
     $('slipsAnnualBox').classList.toggle('hidden', !steps.includes('refundFromSlips'));
@@ -164,11 +171,11 @@
   });
 
   function render() {
-    const age = num('age');
-    const profile = { gender: $('gender').value, age, teen16to18: age >= 16 && age <= 18 };
-    const input = { today: TODAY, profile };
+    const profile = { gender: $('gender').value, birthDate: $('birth').value };
+    const extra = [...document.querySelectorAll('input[name=extra]:checked')].map(x => x.value);
+    const input = { today: TODAY, profile, extra };
     if (steps.includes('payslip') && num('hours') > 0) {
-      input.slip = { month: $('slipMonth').value, age, hours: num('hours'), basePay: num('basePay') || 0,
+      input.slip = { month: $('slipMonth').value, hours: num('hours'), basePay: num('basePay') || 0,
         travel: num('workDays') > 0 ? { workDays: num('workDays'), paid: num('travelPaid') || 0, farePerDay: num('fare') } : undefined };
     }
     if (steps.includes('refund106') && num('salary106') > 0) {
@@ -185,6 +192,7 @@
       ${r.money.map(m => `<div class="money"><b>${esc(m.title)}</b><span class="amt">${shekel(m.amount)}</span><div>${esc(m.text)}</div></div>`).join('')}
       ${list('מה עוד לא תקין', r.problems, 'problems')}
       ${list('מה לעשות עכשיו', r.todo)}
+      ${list('מה להכין לפני שמתחילים את טופס 135', r.docs)}
       ${r.links.length ? `<h2>מקורות רשמיים</h2><ul>${r.links.map(l => `<li><a href="${l.url}" target="_blank" rel="noopener">${esc(l.label)}</a></li>`).join('')}</ul>` : ''}
       ${list('טוב לדעת', r.know)}
       <p class="disc">${esc(r.disclaimer)}</p>
