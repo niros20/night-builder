@@ -71,6 +71,7 @@ function load() {
     getActiveSheet: () => ss._active,
     _active: null
   };
+  const mails = [];
   const alerts = [];
   const answer = { value: 'YES' };
   const triggers = [];
@@ -89,13 +90,16 @@ function load() {
         return { requireValueInList(l) { rule.list = l; return this; }, build: () => rule };
       }
     },
+    MailApp: { sendEmail: (...a) => mails.push(a) },
+    Session: { getEffectiveUser: () => ({ getEmail: () => 'owner@example.com' }) },
     ScriptApp: {
+      WeekDay: { FRIDAY: 'FRIDAY' },
       getProjectTriggers: () => triggers.slice(),
       deleteTrigger: (t) => { triggers.splice(triggers.indexOf(t), 1); },
       newTrigger: (fn) => {
         const t = { fn };
         const b = {
-          timeBased: () => b, everyDays: (d) => { t.everyDays = d; return b; }, atHour: (h) => { t.hour = h; return b; },
+          timeBased: () => b, onWeekDay: (x) => { t.weekDay = x; return b; }, everyDays: (d) => { t.everyDays = d; return b; }, atHour: (h) => { t.hour = h; return b; },
           forSpreadsheet: () => b, onFormSubmit: () => { t.formSubmit = true; return b; },
           create: () => { triggers.push(t); return t; }
         };
@@ -106,12 +110,12 @@ function load() {
   vm.createContext(ctx);
   vm.runInContext(fs.readFileSync(path.join(ROOT, 'leads.js'), 'utf8'), ctx, { filename: 'leads.js' });
   vm.runInContext(fs.readFileSync(path.join(ROOT, 'Code.gs'), 'utf8'), ctx, { filename: 'Code.gs' });
-  return { ctx, ss, alerts, triggers, answer };
+  return { ctx, ss, mails, alerts, triggers, answer };
 }
 
 const d = (...a) => new FakeDate(...a);
 
-test('setup: יוצר גיליונות, כותרות, ולידציה לסטטוס, טלפון כטקסט, ושני טריגרים בלבד', () => {
+test('setup: יוצר גיליונות, כותרות, ולידציה לסטטוס, טלפון כטקסט, ושלושה טריגרים בלבד', () => {
   const { ctx, ss, triggers } = load();
   ctx.setup();
   ctx.setup(); // פעמיים: לא מכפיל טריגרים ולא כותרות
@@ -126,7 +130,8 @@ test('setup: יוצר גיליונות, כותרות, ולידציה לסטטו�
   const f = leads.formats.at(-1);
   assert.strictEqual(f.c, ctx.HEADERS.indexOf('טלפון') + 1);
   assert.strictEqual(f.f, '@');
-  assert.strictEqual(triggers.length, 2);
+  assert.strictEqual(triggers.length, 3);
+  assert.ok(triggers.some((t) => t.fn === 'sendWeeklyReport' && t.weekDay === 'FRIDAY'));
   assert.ok(triggers.some((t) => t.fn === 'refreshToday' && t.hour === 8 && t.everyDays === 1));
   assert.ok(triggers.some((t) => t.fn === 'onFormSubmitHandler' && t.formSubmit));
   const today = ss.getSheetByName('היום');
@@ -254,4 +259,17 @@ test('ייבוא: מוסיף לידים חדשים בלי לגעת בקיימי�
   for (const s of ['לידים', 'היום']) for (const r of ss.getSheetByName(s).data) for (const c of r) {
     if (typeof c === 'string' && c.startsWith('=')) assert.match(c, /^=HYPERLINK\("https:\/\/wa\.me/);
   }
+});
+
+test('דוח שבועי: כבוי כברירת מחדל; כשמדליקים נשלח רק לבעל הגיליון', () => {
+  const { ctx, ss, mails } = load();
+  ctx.setup();
+  ctx.sendWeeklyReport();
+  assert.strictEqual(mails.length, 0);
+  ss.getSheetByName('הגדרות').data.find((r) => /דוח שבועי/.test(r[0]))[1] = 'כן';
+  ss.getSheetByName('לידים').appendRow(['מיכל', '054-1111111', 'צביעה', d(2026, 11, 10), 'נשלחה הצעה', d(2026, 11, 13), '', 0, 8500, '']);
+  ctx.sendWeeklyReport();
+  assert.strictEqual(mails.length, 1);
+  assert.strictEqual(mails[0][0], 'owner@example.com');
+  assert.match(mails[0][2], /8,500 ₪ מחכים/);
 });

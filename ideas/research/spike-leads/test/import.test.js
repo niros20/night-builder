@@ -75,3 +75,15 @@ test('safeCell: רק טקסט שמתחיל בסימן נוסחה מקבל גרש
   assert.strictEqual(L.safeCell('דנה'), 'דנה');
   assert.strictEqual(L.safeCell(-5), -5);
 });
+
+test('דוח שבועי: גבול של 7 ימים, תאריך עתידי לא נספר, והמעקב הכי ישן', () => {
+  const q = (name, sent) => ({ 'שם': name, 'טלפון': '0501111111', 'שירות': 'גג', 'סטטוס': 'נשלחה הצעה', 'נשלחה_הצעה': sent, 'סכום_הצעה': 1000 });
+  const n = (got) => ({ 'שם': 'x', 'טלפון': '0501111111', 'סטטוס': 'חדש', 'התקבל': got });
+  const r = L.weeklyReport([n('11/12/2026'), n('10/12/2026'), n('18/12/2026'), q('א', '12/12/2026'), q('ב', '1/12/2026')], NOW);
+  assert.strictEqual(r.newLeads, 1);
+  assert.strictEqual(r.quotesSent, 1);
+  assert.strictEqual(r.unanswered, 3);
+  assert.deepStrictEqual(r.oldest, { name: 'ב', days: 16 });
+  assert.match(L.weeklyText(r), /2,000 ₪/);
+  assert.match(L.weeklyText(L.weeklyReport([], NOW)), /מטופל/);
+});

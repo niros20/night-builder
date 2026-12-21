@@ -42,6 +42,7 @@ function setup() {
   // רענון יומי ב-8 בבוקר
   ScriptApp.getProjectTriggers().forEach(function (t) { ScriptApp.deleteTrigger(t); });
   ScriptApp.newTrigger('refreshToday').timeBased().everyDays(1).atHour(8).create();
+  ScriptApp.newTrigger('sendWeeklyReport').timeBased().onWeekDay(ScriptApp.WeekDay.FRIDAY).atHour(8).create();
   ScriptApp.newTrigger('onFormSubmitHandler').forSpreadsheet(ss).onFormSubmit().create();
   refreshToday();
 }
@@ -159,6 +160,15 @@ function refreshToday() {
   sh.getRange(1, 1, out.length, out[0].length).setValues(out);
   sh.getRange(1, 1, 1, out[0].length).setFontWeight('bold');
   sh.autoResizeColumns(1, 4);
+}
+
+/** יום שישי ב-8: מייל לבעל הגיליון בלבד, ורק אם הדליק את זה ב"הגדרות". אף פעם לא ללקוחות. */
+function sendWeeklyReport() {
+  var settings = readSettings_().settings;
+  if (!settings.weeklyEmail) return;
+  var to = Session.getEffectiveUser().getEmail();
+  if (!to) return;
+  MailApp.sendEmail(to, 'הלידים שלך השבוע', weeklyText(weeklyReport(readLeads_(), new Date(), settings)));
 }
 
 /** אחרי ששלחת מעקב: עומדים על השורה בגיליון "לידים" ובוחרים בתפריט. */

@@ -16,6 +16,7 @@ var DEFAULT_SETTINGS = {
   maxFollowUps: 2,           // אחרי כמה מעקבים מציעים לסגור כ"לא רלוונטי"
   newLeadAlertHours: 2,      // ליד חדש שלא נענה אחרי X שעות = דחוף
   skipShabbat: true,         // לא מציעים פעולות בשבת
+  weeklyEmail: false,        // דוח שבועי במייל לבעל העסק עצמו; כבוי עד שהוא מדליק
   replyTemplate: 'היי {שם}, תודה שפנית אלינו לגבי {שירות}! אפשר לדבר היום?',
   followUpTemplate: 'היי {שם}, רציתי לבדוק אם ראית את ההצעה ששלחנו לגבי {שירות}. יש שאלות?'
 };
@@ -329,6 +330,7 @@ var SETTINGS_FIELDS = [
   { key: 'maxFollowUps', label: 'כמה מעקבים לכל היותר', type: 'int', min: 0, max: 10 },
   { key: 'newLeadAlertHours', label: 'ליד חדש דחוף אחרי (שעות)', type: 'int', min: 0, max: 168 },
   { key: 'skipShabbat', label: 'לא להציג פעולות בשבת', type: 'bool' },
+  { key: 'weeklyEmail', label: 'דוח שבועי אליי במייל (יום שישי)', type: 'bool' },
   { key: 'replyTemplate', label: 'הודעה לליד חדש', type: 'template' },
   { key: 'followUpTemplate', label: 'הודעת מעקב על הצעה', type: 'template' }
 ];
@@ -361,6 +363,40 @@ function parseSettings(pairs) {
   return { settings: settings, warnings: warnings };
 }
 
+/**
+ * דוח שבועי (ריצה 15): רק מה שאפשר לדעת מהגיליון. "נענו תוך שעתיים" לא מופיע,
+ * כי אין בגיליון עמודה של מתי ענו, ולא ממציאים.
+ */
+function weeklyReport(rows, now, settings) {
+  now = toDate(now) || new Date();
+  var inWeek = function (v) { var d = toDate(v); if (!d) return false; var n = daysBetween(d, now); return n >= 0 && n < 7; };
+  var r = { newLeads: 0, quotesSent: 0, unanswered: 0, followUpsDue: 0, oldest: null, money: summarizeMoney(rows) };
+  (rows || []).forEach(function (row) {
+    if (inWeek(row['התקבל'])) r.newLeads++;
+    if (inWeek(row['נשלחה_הצעה'])) r.quotesSent++;
+  });
+  var s = {}, k;
+  for (k in (settings || {})) s[k] = settings[k];
+  s.skipShabbat = false; // הדוח סופר מצב, גם אם הוא מופק בשבת
+  computeActions(rows, now, s).forEach(function (a) {
+    if (a.kind === 'reply') r.unanswered++;
+    if (a.kind === 'followup') {
+      r.followUpsDue++;
+      if (!r.oldest || a.daysSince > r.oldest.days) r.oldest = { name: a.name, days: a.daysSince };
+    }
+  });
+  return r;
+}
+
+function weeklyText(r) {
+  var lines = ['השבוע: ' + r.newLeads + ' פניות חדשות, ' + r.quotesSent + ' הצעות נשלחו.'];
+  if (r.money.openCount) lines.push(formatShekel(r.money.open) + ' מחכים לתשובה ב-' + r.money.openCount + ' הצעות.');
+  if (r.unanswered) lines.push('עוד לא ענית ל-' + r.unanswered + ' פניות.');
+  if (r.followUpsDue) lines.push(r.followUpsDue + ' הצעות מחכות למעקב. הכי ישנה: ' + r.oldest.name + ' (' + r.oldest.days + ' ימים).');
+  if (!r.unanswered && !r.followUpsDue) lines.push('הכול מטופל 👍');
+  return lines.join('\n');
+}
+
 /** טקסט שמגיע מבחוץ ומתחיל ב-= + - @ היה רץ כנוסחה בגיליון. גרש בהתחלה = טקסט רגיל. */
 function safeCell(v) {
   return typeof v === 'string' && /^[=+\-@\t\r]/.test(v) ? "'" + v : v;
@@ -372,5 +408,5 @@ if (typeof module !== 'undefined' && module.exports) {
     computeActions: computeActions, parseCsv: parseCsv, firstName: firstName,
     parseAmount: parseAmount, summarizeMoney: summarizeMoney, formatShekel: formatShekel,
     COLUMN_ALIASES: COLUMN_ALIASES, guessColumns: guessColumns, mapStatus: mapStatus, importLeads: importLeads,
-    importSummary: importSummary, SETTINGS_FIELDS: SETTINGS_FIELDS, parseSettings: parseSettings, safeCell: safeCell };
+    importSummary: importSummary, SETTINGS_FIELDS: SETTINGS_FIELDS, parseSettings: parseSettings, weeklyReport: weeklyReport, weeklyText: weeklyText, safeCell: safeCell };
 }
