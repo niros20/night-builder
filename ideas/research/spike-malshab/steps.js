@@ -27,6 +27,12 @@ export const SOURCES = {
     date: '14.7.2017, ייתכן שלא עדכני',
     official: false,
   },
+  mako2020: {
+    title: 'מאקו (מגזין פז"מ): טיפים לראיון, מאת מכון הכנה פרטי',
+    url: 'https://www.mako.co.il/pzm-magazine/Article-081653a4139b471027.htm',
+    date: '24.9.2020, כתבה של גוף מסחרי',
+    official: false,
+  },
   mevaker2023: {
     title: 'מבקר המדינה 2023: מיון וגיוס',
     url: 'https://library.mevaker.gov.il/sites/DigitalLibrary/Documents/2023/2023.2/2023.2-207-Miyun-Giyus.pdf',

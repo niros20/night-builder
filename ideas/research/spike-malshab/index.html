@@ -60,6 +60,14 @@
     <p class="src">לפי שתי חוברות של משרד החינוך. הקב"א לא קובע לבד; גם הפרופיל, ההשכלה וההעדפות משפיעים.</p>
   </section>
 
+  <section id="interview">
+    <h2>🎤 תרגול לראיון האישי</h2>
+    <p class="when">4 שאלות. כתוב/י תשובה קצרה, ואז תגיד/י אותה בקול. <strong>אלה לא שאלות מהראיון האמיתי:</strong> כתבנו אותן לפי נושאים שמופיעים בחוברת של משרד החינוך. אין ציון, והתשובות לא נשמרות ולא נשלחות.</p>
+    <ul id="tips"></ul>
+    <button id="startInt" style="font:inherit;padding:8px 14px;border:0;border-radius:8px;background:var(--accent);color:#fff;cursor:pointer">להתחיל תרגול</button>
+    <div id="intOut" aria-live="polite"></div>
+  </section>
+
   <section>
     <h2>הצ'קליסט שלי</h2>
     <p class="when">נשמר רק בדפדפן שלך.</p>
@@ -71,6 +79,7 @@
 <script type="module">
 import { STEPS, SOURCES, CONFLICTS, CHANGES, kabaBand, isStale } from './steps.js';
 import { whatNow, CONFIDENCE_LABEL } from './now.js';
+import { TIPS, TOPICS, pickSession, shapeNotes } from './interview.js';
 
 const md = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>');
 const srcLink = k => {
@@ -126,6 +135,26 @@ function renderNow() {
 }
 document.getElementById('grade').addEventListener('change', renderNow);
 renderNow();
+
+document.getElementById('tips').innerHTML = TIPS.map(t => `<li>${md(t.text)} <span class="src">(${t.source === 'ours' ? 'הצעה שלנו, בלי מקור רשמי' : srcLink(t.source)})</span></li>`).join('');
+let session = [], at = 0;
+function renderQ() {
+  const o = document.getElementById('intOut');
+  if (at >= session.length) { o.innerHTML = '<p class="label">סיימת. עכשיו כדאי לבקש מחבר/ה או הורה לשאול אותך את אותן שאלות בעל פה.</p>'; return; }
+  const q = session[at];
+  o.innerHTML = `<p class="when" style="margin-top:14px">שאלה ${at + 1} מתוך ${session.length} · ${TOPICS[q.topic]}</p>
+    <label class="label" for="ans" style="font-size:1.05rem">${md(q.text)}</label>
+    <textarea id="ans" rows="5" style="width:100%;font:inherit;padding:8px;margin-top:6px;border:1px solid var(--line);border-radius:8px"></textarea>
+    <div id="fb"></div>
+    <button id="chk" style="font:inherit;padding:8px 14px;margin-top:8px;border:1px solid var(--accent);border-radius:8px;background:#fff;color:var(--accent);cursor:pointer">מה חסר לי?</button>
+    <button id="nxt" style="font:inherit;padding:8px 14px;margin-top:8px;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:pointer">לשאלה הבאה</button>`;
+  document.getElementById('chk').onclick = () => {
+    const r = shapeNotes(document.getElementById('ans').value);
+    document.getElementById('fb').innerHTML = `<ul>${r.notes.map(n => `<li>${md(n)}</li>`).join('')}</ul>${r.words ? `<p class="label">שאלת המשך: ${md(q.follow)}</p>` : ''}`;
+  };
+  document.getElementById('nxt').onclick = () => { at++; renderQ(); };
+}
+document.getElementById('startInt').onclick = () => { session = pickSession(4); at = 0; renderQ(); };
 </script>
 </body>
 </html>
