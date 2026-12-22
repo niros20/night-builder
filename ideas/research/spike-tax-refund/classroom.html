@@ -3,68 +3,154 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>תרגיל: מה לא בסדר בתלוש? (טיוטה)</title>
+<title>תרגיל כיתתי: תלוש והחזר מס (טיוטה)</title>
 <style>
   :root { --ink:#1d2433; --muted:#5b6476; --line:#dfe3ea; --accent:#1f6feb; --ok:#137333; --warn:#9a6700; --bad:#b3261e; }
   * { box-sizing: border-box; }
   body { margin:0; font-family: system-ui, "Segoe UI", Arial, sans-serif; color:var(--ink); background:#f6f7f9; line-height:1.5; }
-  main { max-width: 640px; margin: 0 auto; padding: 24px 16px 48px; }
+  main { max-width: 680px; margin: 0 auto; padding: 24px 16px 48px; }
   h1 { font-size: 1.5rem; margin: 0 0 4px; }
   h2 { font-size: 1.15rem; margin: 0 0 4px; }
-  .sub { color: var(--muted); margin: 0 0 20px; }
+  h3 { font-size: .95rem; margin: 10px 0 2px; color: var(--muted); }
+  .sub { color: var(--muted); margin: 0 0 16px; }
   .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:16px; }
   .draft { background:#fff4ce; border:1px solid #f0d58a; padding:8px 12px; border-radius:8px; font-size:.85rem; margin-bottom:16px; }
+  .tabs { display:flex; gap:8px; margin: 0 0 16px; flex-wrap: wrap; }
+  .tabs a { padding:8px 14px; border-radius:999px; border:1px solid var(--line); background:#fff; color:var(--ink); text-decoration:none; font-weight:600; }
+  .tabs a[aria-current="page"] { background:var(--accent); border-color:var(--accent); color:#fff; }
   .slip { border:1px dashed #b8c0cc; border-radius:8px; padding:8px 12px; margin:10px 0; background:#fbfcfd; }
   .slip table { width:100%; border-collapse:collapse; font-size:.95rem; }
   .slip td { padding:3px 0; } .slip td:last-child { text-align:left; font-variant-numeric: tabular-nums; }
-  .choices { display:grid; grid-template-columns: 1fr 1fr; gap:6px 12px; margin:8px 0; }
+  .choices { display:grid; grid-template-columns: 1fr 1fr; gap:6px 12px; margin:6px 0; }
   .choices label { display:flex; gap:6px; align-items:center; font-size:.95rem; }
   button { padding:10px 16px; border:0; border-radius:8px; background:var(--accent); color:#fff; font-size:1rem; font-weight:600; cursor:pointer; }
+  button.ghost { background:#fff; color:var(--accent); border:1px solid var(--accent); }
   .res { margin-top:10px; font-size:.95rem; }
   .res .score { font-weight:700; }
   .good { color:var(--ok); } .bad { color:var(--bad); }
   .res ul { padding-inline-start:18px; margin:6px 0; }
   .total { font-size:1.1rem; font-weight:700; }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  /* Projector: one case, big type, no student checkboxes. */
+  body.proj main { max-width: 1100px; }
+  body.proj { font-size: 1.45rem; }
+  body.proj h2 { font-size: 2rem; }
+  body.proj .slip table { font-size: 1.4rem; }
+  body.proj .card.case { display:none; }
+  body.proj .card.case.on { display:block; }
+  body.proj .choices, body.proj .check { display:none; }
+  body.proj button { font-size: 1.2rem; padding: 12px 22px; }
+  .projbar { display:none; }
+  body.proj .projbar { display:flex; }
+  body.proj #total { display:none; }
+  body.proj .res { font-size: 1.35rem; }
   @media (max-width: 480px) { .choices { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
 <main>
-  <div class="draft">טיוטת מחקר. לא פורסם. כל השמות והמספרים בדויים. מידע כללי, לא ייעוץ משפטי.</div>
-  <h1>מה לא בסדר בתלוש?</h1>
-  <p class="sub">תרגיל לשיעור חינוך פיננסי (זכויות נוער עובד). לכל תלוש: סמנו מה לא תקין, ואז לחצו "בדוק". <a href="payslip.html">לבדיקת תלוש אמיתי</a></p>
+  <div class="draft">טיוטת מחקר. לא פורסם. כל השמות והמספרים בדויים. מידע כללי, לא ייעוץ משפטי ולא ייעוץ מס.</div>
+  <h1 id="title">תרגיל כיתתי</h1>
+  <p class="sub" id="sub"></p>
+  <nav class="tabs" id="tabs"></nav>
+  <div class="card projbar row" id="projbar">
+    <button type="button" class="ghost" id="prev">הקודם</button>
+    <span id="pos"></span>
+    <button type="button" class="ghost" id="next">הבא</button>
+    <button type="button" id="reveal">הצג תשובה</button>
+  </div>
   <div id="cases"></div>
-  <div class="card total" id="total">ניקוד: 0 מתוך 0</div>
+  <div class="card total" id="total"></div>
 </main>
 <script type="module">
   import { CASES, CHOICES } from './cases.js';
   import { checkPayslip } from './payslip.js';
+  import { REFUND_CASES, POINT_CHOICES, MONEY_CHOICES, FORM_CHOICES, grade, solve, explain } from './refund-cases.js';
+
+  const q = new URLSearchParams(location.search);
+  const part = q.get('part') === 'refund' ? 'refund' : 'slip';
+  const projector = q.get('view') === 'projector';
+  if (projector) document.body.classList.add('proj');
+
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
+  const link = (p, v) => `?part=${p}${v ? '&view=projector' : ''}`;
+  document.getElementById('tabs').innerHTML = [
+    ['slip', 'חלק א: מה לא בסדר בתלוש?'], ['refund', 'חלק ב: מגיע לי החזר מס?'],
+  ].map(([p, t]) => `<a href="${link(p, projector)}"${p === part ? ' aria-current="page"' : ''}>${t}</a>`).join('')
+    + `<a href="${link(part, !projector)}">${projector ? 'מצב תלמיד' : 'מצב מקרן (למורה)'}</a>`;
+
   const root = document.getElementById('cases');
   const done = new Map();
-  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
-  for (const c of CASES) {
-    const el = document.createElement('section');
-    el.className = 'card';
-    el.innerHTML = `<h2>${esc(c.name)}</h2><div>${esc(c.story)}</div>
-      <div class="slip"><table>${c.shown.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('')}</table></div>
-      <div class="choices">${CHOICES.map(([code, label]) => `<label><input type="checkbox" value="${code}"> ${esc(label)}</label>`).join('')}</div>
-      <button type="button">בדוק</button><div class="res" hidden></div>`;
-    el.querySelector('button').addEventListener('click', () => {
-      const picked = new Set([...el.querySelectorAll('input:checked')].map(i => i.value));
+  const total = document.getElementById('total');
+  const list = part === 'slip' ? CASES : REFUND_CASES;
+  const updateTotal = () => { total.textContent = `ניקוד: ${[...done.values()].filter(Boolean).length} מתוך ${done.size} (מתוך ${list.length} מקרים)`; };
+  updateTotal();
+
+  const boxes = (name, items, type) => `<div class="choices">${items.map(([code, label]) =>
+    `<label><input type="${type}" name="${name}" value="${code}"> ${esc(label)}</label>`).join('')}</div>`;
+
+  if (part === 'slip') {
+    document.getElementById('title').textContent = 'מה לא בסדר בתלוש?';
+    document.getElementById('sub').innerHTML = 'לכל תלוש: סמנו מה לא תקין, ואז לחצו "בדוק". <a href="payslip.html">לבדיקת תלוש אמיתי</a>';
+    for (const c of CASES) {
+      const el = document.createElement('section');
+      el.className = 'card case';
+      el.innerHTML = `<h2>${esc(c.name)}</h2><div>${esc(c.story)}</div>
+        <div class="slip"><table>${c.shown.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('')}</table></div>
+        ${boxes('x-' + c.id, CHOICES, 'checkbox')}
+        <button type="button" class="check">בדוק</button><div class="res" hidden></div>`;
       const r = checkPayslip(c.slip);
-      const truth = new Set(r.issues.length ? r.issues.map(i => i.code) : ['ok']);
-      const right = CHOICES.filter(([code]) => picked.has(code) === truth.has(code)).length;
-      const perfect = right === CHOICES.length;
-      done.set(c.id, perfect);
-      const res = el.querySelector('.res');
-      res.innerHTML = `<div class="score ${perfect ? 'good' : 'bad'}">${perfect ? 'מדויק!' : 'לא בדיוק.'}</div>
-        ${r.issues.length ? `<ul>${r.issues.map(i => `<li>${esc(i.text)}</li>`).join('')}</ul>` : `<div>${esc(c.okText || 'הכול תקין.')}</div>`}`;
-      res.hidden = false;
-      const total = [...done.values()].filter(Boolean).length;
-      document.getElementById('total').textContent = `ניקוד: ${total} מתוך ${done.size} (מתוך ${CASES.length} תלושים)`;
-    });
-    root.appendChild(el);
+      const answer = () => r.issues.length ? `<ul>${r.issues.map(i => `<li>${esc(i.text)}</li>`).join('')}</ul>` : `<div>${esc(c.okText || 'הכול תקין.')}</div>`;
+      el.reveal = () => { const res = el.querySelector('.res'); res.innerHTML = answer(); res.hidden = false; };
+      el.querySelector('button.check').addEventListener('click', () => {
+        const picked = new Set([...el.querySelectorAll('input:checked')].map(i => i.value));
+        const truth = new Set(r.issues.length ? r.issues.map(i => i.code) : ['ok']);
+        const perfect = CHOICES.every(([code]) => picked.has(code) === truth.has(code));
+        done.set(c.id, perfect);
+        const res = el.querySelector('.res');
+        res.innerHTML = `<div class="score ${perfect ? 'good' : 'bad'}">${perfect ? 'מדויק!' : 'לא בדיוק.'}</div>${answer()}`;
+        res.hidden = false; updateTotal();
+      });
+      root.appendChild(el);
+    }
+  } else {
+    document.getElementById('title').textContent = 'מגיע לי החזר מס?';
+    document.getElementById('sub').innerHTML = `שנת המס 2025. לכל אחד: אילו נקודות זיכוי מגיעות לו, האם יחזור כסף, ובאיזה טופס מגישים. <a href="kit.html">לבודק האישי</a>`;
+    for (const c of REFUND_CASES) {
+      const el = document.createElement('section');
+      el.className = 'card case';
+      el.innerHTML = `<h2>${esc(c.name)}</h2><div>${esc(c.story)}</div>
+        <div class="slip"><table>${c.shown.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('')}</table></div>
+        <div class="check"><h3>1. אילו נקודות זיכוי מגיעות?</h3>${boxes('p-' + c.id, POINT_CHOICES, 'checkbox')}
+        <h3>2. מה יקרה בבקשה להחזר?</h3>${boxes('m-' + c.id, MONEY_CHOICES, 'radio')}
+        <h3>3. באיזה טופס?</h3>${boxes('f-' + c.id, FORM_CHOICES, 'radio')}</div>
+        <button type="button" class="check">בדוק</button><div class="res" hidden></div>`;
+      const answer = () => `<ul>${explain(c).map(l => `<li>${esc(l)}</li>`).join('')}</ul>`;
+      el.reveal = () => { const res = el.querySelector('.res'); res.innerHTML = answer(); res.hidden = false; };
+      el.querySelector('button.check').addEventListener('click', () => {
+        const val = n => el.querySelector(`input[name="${n}-${c.id}"]:checked`)?.value;
+        const g = grade(c, { points: [...el.querySelectorAll(`input[name="p-${c.id}"]:checked`)].map(i => i.value), money: val('m'), form: val('f') });
+        done.set(c.id, g.perfect);
+        const mark = (ok, t) => `<span class="${ok ? 'good' : 'bad'}">${ok ? '✓' : '✗'} ${t}</span>`;
+        const res = el.querySelector('.res');
+        res.innerHTML = `<div class="score">${mark(g.pointsOk, 'נקודות')} · ${mark(g.moneyOk, 'החזר')} · ${mark(g.formOk, 'טופס')}</div>${answer()}`;
+        res.hidden = false; updateTotal();
+      });
+      root.appendChild(el);
+    }
   }
+
+  // Projector: one case at a time; the teacher reveals the answer.
+  const cards = [...root.querySelectorAll('.case')];
+  let i = 0;
+  const show = () => {
+    cards.forEach((el, k) => el.classList.toggle('on', k === i));
+    document.getElementById('pos').textContent = `${i + 1} / ${cards.length}`;
+  };
+  document.getElementById('prev').addEventListener('click', () => { i = (i - 1 + cards.length) % cards.length; show(); });
+  document.getElementById('next').addEventListener('click', () => { i = (i + 1) % cards.length; show(); });
+  document.getElementById('reveal').addEventListener('click', () => cards[i].reveal());
+  if (projector) show();
 </script>
 </body>
 </html>
