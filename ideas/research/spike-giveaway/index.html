@@ -192,7 +192,7 @@ $('drawBtn').onclick = async () => {
     $('drawOut').innerHTML = `<div class="result exempt"><strong>הזוכים: ${r.winners.map(w => esc(ticketOwner(w)) + (w.includes('#') ? ` (כרטיס ${esc(w)})` : '')).join(', ')}</strong>
       <pre>${esc(rec)}</pre><button type="button" class="secondary" id="dl">הורדת קובץ התיעוד</button>
       <button type="button" class="secondary" id="dlList">הורדת רשימת המשתתפים (לפרסום, כדי שאפשר יהיה לבדוק)</button>
-      <p class="note">טיוטת פוסט הזוכים. עוקבים יכולים לבדוק אותה ב-<a href="verify.html">דף הבדיקה</a>.</p>
+      <p class="note">טיוטת פוסט הזוכים. עוקבים יכולים לבדוק אותה ב-<a href="verify.html">דף הבדיקה</a>. פרס מעל 500 ₪: לבקש מהזוכה הסכמה לפני שמפרסמים את השם שלו (לפי מקור משני; לא ברור אם חל בפטור).</p>
       <pre id="winPost">${esc(winnersPost({ title: TITLE(), winners: r.winners, fingerprint: r.fingerprint, seed: r.seed, seedSource: $('seedSource').value, entrants: r.entrants }))}</pre></div>`;
     $('dlList').onclick = () => {
       const a = document.createElement('a');
