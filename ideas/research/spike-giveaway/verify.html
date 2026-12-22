@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>בדיקת הגרלה: האם הזוכים נבחרו בהגינות? (טיוטה)</title>
+<style>
+  :root { --ink:#1d1d1f; --muted:#6b6b70; --line:#e3e3e8; --bg:#fafafa; --ok:#1f7a4d; --bad:#b3261e; --accent:#3b4fd8; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family: system-ui, "Segoe UI", Arial, sans-serif; color:var(--ink); background:var(--bg); line-height:1.55; }
+  main { max-width:680px; margin:0 auto; padding:24px 16px 48px; }
+  h1 { font-size:1.5rem; margin:0 0 4px; }
+  .sub { color:var(--muted); margin:0 0 18px; }
+  .draft { background:#fff4ce; border:1px solid #f0d58a; padding:8px 12px; border-radius:8px; font-size:.85rem; margin-bottom:16px; }
+  section { background:#fff; border:1px solid var(--line); border-radius:12px; padding:18px; margin-bottom:16px; }
+  label { display:block; font-weight:600; margin:10px 0 4px; }
+  input, textarea { width:100%; font:inherit; padding:8px 10px; border:1px solid var(--line); border-radius:8px; }
+  textarea { min-height:110px; }
+  .mono, input.mono { font-family: ui-monospace, Menlo, Consolas, monospace; font-size:.85rem; direction:ltr; text-align:left; word-break:break-all; }
+  button { font:inherit; font-weight:600; padding:10px 16px; border-radius:8px; border:0; background:var(--accent); color:#fff; cursor:pointer; margin-top:12px; }
+  .row { display:grid; grid-template-columns: 2fr 1fr; gap:12px; }
+  .res { margin-top:14px; padding:12px 14px; border-radius:8px; border:1px solid var(--line); }
+  .res.good { border-color:var(--ok); background:#eef8f2; } .res.bad { border-color:var(--bad); background:#fdeeee; }
+  .line { margin:4px 0; }
+  .note { font-size:.85rem; color:var(--muted); }
+  ol { margin:6px 0; padding-inline-start:22px; }
+  @media (max-width:480px) { .row { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="draft">טיוטת מחקר (ריצה 16). לא פורסם. הבדיקה רצה רק בדפדפן שלך, שום דבר לא נשלח.</div>
+  <h1>האם ההגרלה הייתה הוגנת?</h1>
+  <p class="sub">עסק שהגריל בשיטה הזו פרסם 4 דברים: רשימת המשתתפים, "טביעת אצבע" שלה <b>לפני</b> ההגרלה, מספר ציבורי (למשל מספרי לוטו), והזוכים. כאן בודקים שהכול מתאים.</p>
+
+  <section>
+    <label for="list">1. רשימת המשתתפים (מהקישור בפוסט)</label>
+    <textarea id="list" placeholder="שם משתמש בכל שורה"></textarea>
+    <label for="fp">2. טביעת האצבע שפורסמה לפני ההגרלה</label>
+    <input id="fp" class="mono" placeholder="64 תווים: 0-9, a-f">
+    <div class="row">
+      <div><label for="seed">3. המספר הציבורי</label><input id="seed" dir="ltr" placeholder="4 11 19 23 30 35 / 6"></div>
+      <div><label for="n">מספר זוכים</label><input id="n" type="number" min="1" value="1" inputmode="numeric"></div>
+    </div>
+    <label for="claimed">4. הזוכים שפורסמו, לפי הסדר</label>
+    <textarea id="claimed" style="min-height:60px" placeholder="@winner1&#10;@winner2"></textarea>
+    <label for="me">ואני השתתפתי בשם (לא חובה)</label>
+    <input id="me" dir="ltr" placeholder="@my_handle">
+    <button type="button" id="go">בדוק</button>
+    <button type="button" id="demo" style="background:#eef0fb;color:var(--accent)">מלא דוגמה</button>
+    <div id="out" aria-live="polite"></div>
+  </section>
+
+  <section class="note">
+    <b>למה זה עובד:</b> טביעת האצבע (SHA-256) משתנה לגמרי אם מוסיפים, מוחקים או משנים אפילו שם אחד. מכיוון שהיא פורסמה לפני שהמספר הציבורי היה ידוע, העסק לא יכול היה לבחור רשימה שתוציא זוכה מסוים. אותה רשימה ואותו מספר נותנים תמיד אותם זוכים, אצל כל אחד.<br>
+    <b>מה זה לא בודק:</b> שכל מי שהגיב באמת נכנס לרשימה. לזה יש את "אני השתתפתי בשם". אם לא נמצאת, אפשר לשאול את העסק, עם צילום של התגובה שלך.
+  </section>
+</main>
+<script type="module">
+import { verifyDraw } from './verify.js';
+import { fingerprint, draw } from './giveaway.js';
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
+const lines = t => t.split(/[\n,]+/).map(s => s.trim()).filter(Boolean);
+
+$('go').onclick = async () => {
+  try {
+    const v = await verifyDraw({ entrants: lines($('list').value), publishedFingerprint: $('fp').value, seed: $('seed').value,
+      winners: Number($('n').value) || 1, claimed: lines($('claimed').value), me: $('me').value.trim() || undefined });
+    const ok = v.listOk && v.winnersOk;
+    const mark = (b, t) => `<div class="line">${b ? '✅' : '❌'} ${t}</div>`;
+    $('out').innerHTML = `<div class="res ${ok ? 'good' : 'bad'}">
+      <strong>${ok ? 'ההגרלה מתאימה למה שפורסם.' : 'משהו לא מתאים.'}</strong>
+      ${mark(v.listOk, `הרשימה (${v.entrants} כרטיסים) היא אותה רשימה שפורסמה לפני ההגרלה`)}
+      ${mark(v.winnersOk, 'הזוכים יוצאים מהרשימה ומהמספר הציבורי, באותו סדר')}
+      ${v.recomputed.length ? `<div class="line">הזוכים לפי החישוב: <ol>${v.recomputed.map(w => `<li>@${esc(w)}</li>`).join('')}</ol></div>` : ''}
+      ${v.meIn !== undefined ? `<div class="line">${v.meIn ? `השם נמצא ברשימה (${v.meIn} ${v.meIn === 1 ? 'כרטיס' : 'כרטיסים'}).` : 'השם לא נמצא ברשימה.'}</div>` : ''}
+      ${v.problems.length ? `<ul>${v.problems.map(p => `<li>${esc(p)}</li>`).join('')}</ul>` : ''}
+      <div class="note">טביעת האצבע של הרשימה שהדבקת: <span class="mono">${v.fingerprint}</span></div></div>`;
+  } catch (e) { $('out').innerHTML = `<div class="res bad">${esc(e.message)}</div>`; }
+};
+
+// Demo with invented handles, so a follower sees what a passing check looks like.
+$('demo').onclick = async () => {
+  const list = ['dana_k', 'dana_k#2', 'yossi.b', 'noa_levi', 'avi_cohen', 'shira.m', 'tom_r'];
+  const seed = '4 11 19 23 30 35 / 6';
+  $('list').value = list.join('\n');
+  $('fp').value = await fingerprint(list);
+  $('seed').value = seed; $('n').value = 2;
+  $('claimed').value = (await draw(list, seed, 2)).winners.map(w => '@' + w.replace(/#\d+$/, '')).join('\n');
+  $('me').value = '@dana_k';
+  $('go').click();
+};
+</script>
+</body>
+</html>

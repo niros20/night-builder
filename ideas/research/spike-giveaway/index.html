@@ -115,6 +115,8 @@
 <script type="module">
 import { checkEligibility, parseEntrants, fingerprint, draw, draftRules, postLines, recordText } from './giveaway.js';
 import { parseComments, ticketOwner } from './comments.js';
+import { winnersPost } from './verify.js';
+import { canonical } from './giveaway.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
@@ -181,13 +183,22 @@ $('fpBtn').onclick = async () => {
     <div>טביעת האצבע לפרסום:</div><div class="mono">${fp}</div></div>`;
 };
 
+const TITLE = () => '';
 $('drawBtn').onclick = async () => {
   try {
     const list = parseEntrants($('entrants').value);
     const r = await draw(list, $('seed').value, Number($('nWinners').value) || 1);
     const rec = recordText({ ...r, business: $('business').value, createdAt: new Date().toISOString() });
     $('drawOut').innerHTML = `<div class="result exempt"><strong>הזוכים: ${r.winners.map(w => esc(ticketOwner(w)) + (w.includes('#') ? ` (כרטיס ${esc(w)})` : '')).join(', ')}</strong>
-      <pre>${esc(rec)}</pre><button type="button" class="secondary" id="dl">הורדת קובץ התיעוד</button></div>`;
+      <pre>${esc(rec)}</pre><button type="button" class="secondary" id="dl">הורדת קובץ התיעוד</button>
+      <button type="button" class="secondary" id="dlList">הורדת רשימת המשתתפים (לפרסום, כדי שאפשר יהיה לבדוק)</button>
+      <p class="note">טיוטת פוסט הזוכים. עוקבים יכולים לבדוק אותה ב-<a href="verify.html">דף הבדיקה</a>.</p>
+      <pre id="winPost">${esc(winnersPost({ title: TITLE(), winners: r.winners, fingerprint: r.fingerprint, seed: r.seed, seedSource: $('seedSource').value, entrants: r.entrants }))}</pre></div>`;
+    $('dlList').onclick = () => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([canonical(list) + '\n'], { type: 'text/plain;charset=utf-8' }));
+      a.download = 'giveaway-entrants.txt'; a.click();
+    };
     $('dl').onclick = () => {
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([rec], { type: 'text/plain;charset=utf-8' }));
