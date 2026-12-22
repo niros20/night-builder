@@ -134,6 +134,7 @@ function renderNow() {
     (r.soon.length ? `<p class="label">בחודשיים הקרובים</p><ul>${r.soon.map(x => item({ ...x, text: `(${MONTHS[x.month - 1]}) ${x.text}` })).join('')}</ul>` : '');
 }
 document.getElementById('grade').addEventListener('change', renderNow);
+{ const g = new URLSearchParams(location.search).get('grade'); if (['10', '11', '12'].includes(g)) document.getElementById('grade').value = g; }
 renderNow();
 
 document.getElementById('tips').innerHTML = TIPS.map(t => `<li>${md(t.text)} <span class="src">(${t.source === 'ours' ? 'הצעה שלנו, בלי מקור רשמי' : srcLink(t.source)})</span></li>`).join('');
