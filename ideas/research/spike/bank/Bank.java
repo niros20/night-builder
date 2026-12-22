@@ -53,8 +53,28 @@ public class Bank {
     static BinNode<Integer> treeB() { return t(t(leaf(1), 3, leaf(9)), 8, t(null, 10, leaf(14))); }
     static BinNode<Integer> chain() { return t(t(t(null, 1, null), 2, null), 3, null); } // a "list" going left
 
+    /** Fixed hints (no AI), one per question; shown only for questions that failed. Same text as QUESTIONS.md. */
+    static final Map<String, String> HINTS = Map.ofEntries(
+        Map.entry("Q1 stackSize", "אחרי שהפעולה סיימה, מה נשאר ב-s? איפה שמרת את מה שהוצאת?"),
+        Map.entry("Q2 removeAll", "השמה לפרמטר משנה רק את המשתנה המקומי. איך מחזירים איברים לתוך המחסנית של הקורא?"),
+        Map.entry("Q3 isBalanced", "נסה את \"((\". מה נשאר במחסנית כשהלולאה נגמרת?"),
+        Map.entry("Q4 queueSize", "אחרי שהפעולה סיימה, מה נשאר בתור? ובאיזה סדר צריך להחזיר?"),
+        Map.entry("Q5 queueMax", "מה אם כל המספרים שליליים? מאיזה ערך כדאי להתחיל?"),
+        Map.entry("Q6 mergeSorted", "כשאחד התורים התרוקן, מה קורה לאיברים שנשארו בשני?"),
+        Map.entry("Q7 listLength", "מה קורה כש-head הוא null? בדוק את תנאי הלולאה."),
+        Map.entry("Q8 countOf", "החוליה האחרונה נבדקה? מה התנאי כש-p היא האחרונה?"),
+        Map.entry("Q9 insertSorted", "מה אם x קטן מכל האיברים? מי יהיה הראש החדש, ומה הפעולה מחזירה?"),
+        Map.entry("Q10 reverseList", "אחרי ההיפוך, החוליה ש-head מצביע עליה נמצאת איפה?"),
+        Map.entry("Q11 countNodes", "הצומת הנוכחי עצמו נספר? גם כשיש לו ילדים?"),
+        Map.entry("Q12 height", "מה הפעולה מחזירה לצומת יחיד? לפי ההגדרה צריך 0."),
+        Map.entry("Q13 sumLeaves", "עלה = אין לו אף ילד. || או &&?"),
+        Map.entry("Q14 isBST", "צומת יכול להיות גדול מאביו ועדיין בתת-העץ השמאלי של הסבא. מה צריך להעביר לרקורסיה?"),
+        Map.entry("Q15 countAtLevel", "לפי ההגדרה, מה צריך להחזיר כש-k=0?"));
+
     @SuppressWarnings("unchecked")
     public static void main(String[] a) throws Exception {
+        // Hebrew hints: print UTF-8 whatever the console's default is.
+        System.setOut(new java.io.PrintStream(new java.io.FileOutputStream(java.io.FileDescriptor.out), true, "UTF-8"));
         sol = Class.forName(a.length > 0 ? a[0] : "Solution");
         quiet = Arrays.asList(a).contains("--summary");
         if (!quiet) System.out.println("== " + sol.getName() + " ==");
@@ -125,6 +145,11 @@ public class Bank {
         check("Q15 countAtLevel", "tree A k=5", () -> call("countAtLevel", treeA(), 5), 0);
 
         if (quiet) for (var e : perQ.entrySet()) System.out.printf("%-17s %s (%d/%d)%n", e.getKey(), e.getValue()[1] == 0 ? "OK  " : "FAIL", e.getValue()[0], e.getValue()[0] + e.getValue()[1]);
+        boolean anyFail = false;
+        for (var e : perQ.entrySet()) if (e.getValue()[1] > 0) {
+            if (!anyFail) { System.out.println("-- רמזים --"); anyFail = true; }
+            System.out.println(e.getKey() + ": " + HINTS.getOrDefault(e.getKey(), ""));
+        }
         System.out.printf("TOTAL: %d passed, %d failed%n", pass, fail);
         System.exit(fail == 0 ? 0 : 1);
     }
