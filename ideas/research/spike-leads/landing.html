@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>לא מפספסים: כל בוקר, למי לחזור היום (טיוטה)</title>
+<style>
+  :root { --ink:#18202e; --muted:#5a6475; --line:#e2e6ec; --accent:#0f7b5f; --accent2:#e8f5f0; --warn:#fff4ce; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui, "Segoe UI", Arial, sans-serif; color:var(--ink); background:#fff; line-height:1.6; }
+  .wrap { max-width:960px; margin:0 auto; padding:0 20px; }
+  .draft { background:var(--warn); border-bottom:1px solid #f0d58a; font-size:.85rem; padding:8px 0; text-align:center; }
+  header.hero { padding:56px 0 40px; background:linear-gradient(180deg, var(--accent2), #fff); }
+  .hero-grid { display:grid; grid-template-columns: 1.1fr .9fr; gap:32px; align-items:center; }
+  h1 { font-size:2.3rem; line-height:1.2; margin:0 0 12px; letter-spacing:-.01em; }
+  .lead { font-size:1.15rem; color:var(--muted); margin:0 0 22px; }
+  .cta { display:inline-block; background:var(--accent); color:#fff; padding:14px 22px; border-radius:10px; font-weight:700; text-decoration:none; }
+  .note { font-size:.9rem; color:var(--muted); margin-top:10px; }
+  .phone { background:#fff; border:1px solid var(--line); border-radius:18px; padding:16px; box-shadow:0 10px 30px rgba(20,40,60,.08); }
+  .phone h3 { margin:0 0 6px; font-size:1rem; }
+  .sum { background:var(--accent2); border-radius:10px; padding:10px 12px; font-weight:700; margin-bottom:10px; }
+  .item { border-top:1px solid var(--line); padding:9px 0; font-size:.95rem; display:flex; justify-content:space-between; gap:10px; }
+  .item b { display:block; }
+  .item small { color:var(--muted); }
+  .wa { background:#25d366; color:#fff; border-radius:8px; padding:6px 10px; font-size:.85rem; font-weight:700; white-space:nowrap; align-self:center; }
+  section { padding:44px 0; }
+  h2 { font-size:1.6rem; margin:0 0 18px; }
+  .three { display:grid; grid-template-columns:repeat(3, 1fr); gap:18px; }
+  .card { border:1px solid var(--line); border-radius:14px; padding:18px; }
+  .card .n { font-size:1.6rem; font-weight:800; color:var(--accent); }
+  .card h3 { margin:4px 0 6px; font-size:1.1rem; }
+  .card p { margin:0; color:var(--muted); }
+  .alt { background:#f7f9fb; }
+  ul.checks { list-style:none; padding:0; margin:0; display:grid; grid-template-columns:1fr 1fr; gap:8px 24px; }
+  ul.checks li::before { content:"✓ "; color:var(--accent); font-weight:800; }
+  ul.nots li::before { content:"✗ "; color:#b3261e; }
+  table.price { width:100%; border-collapse:collapse; }
+  table.price td, table.price th { border-bottom:1px solid var(--line); padding:12px 8px; text-align:right; vertical-align:top; }
+  table.price th { color:var(--muted); font-weight:600; font-size:.9rem; }
+  .big { font-size:1.2rem; font-weight:800; }
+  details { border:1px solid var(--line); border-radius:10px; padding:12px 14px; margin-bottom:10px; }
+  summary { font-weight:700; cursor:pointer; }
+  footer { padding:28px 0 48px; color:var(--muted); font-size:.9rem; border-top:1px solid var(--line); }
+  .ph { background:#fde8e8; padding:0 4px; border-radius:4px; }
+  @media (max-width:760px) {
+    .hero-grid, .three, ul.checks { grid-template-columns:1fr; }
+    h1 { font-size:1.8rem; }
+    header.hero { padding:32px 0 24px; }
+  }
+</style>
+</head>
+<body>
+<div class="draft">טיוטה פנימית (ריצה 16). לא פורסמה. אין כאן עדויות או מספרים של לקוחות, כי עוד אין לקוחות. מה שמסומן <span class="ph">כך</span> ממלאים רק אחרי שיש.</div>
+
+<header class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <h1>כל בוקר: למי לחזור היום, עם הודעה מוכנה בוואטסאפ.</h1>
+      <p class="lead">לבעלי מקצוע ששולחים הצעות מחיר: שיפוצים, מיזוג, הובלות, תחזוקה. רשימה אחת של כל הפניות, בגיליון Google שלך, ותזכורת לפני שהצעה מתקררת.</p>
+      <a class="cta" href="#contact">לשבועיים ניסיון בחינם</a>
+      <div class="note">בלי מנוי, בלי אפליקציה חדשה. הנתונים נשארים בחשבון שלך.</div>
+    </div>
+    <div class="phone" aria-label="דוגמה למסך 'היום' עם נתונים בדויים">
+      <h3>היום, יום שלישי</h3>
+      <div class="sum">44,700 ₪ בהצעות שמחכות לתשובה</div>
+      <div class="item"><div><b>🔴 יוסי, תל אביב</b><small>פנה לפני 3 שעות: "שיפוץ מקלחת"</small></div><span class="wa">לענות</span></div>
+      <div class="item"><div><b>מירב, רמת גן</b><small>הצעה 18,500 ₪, 4 ימים בלי תשובה</small></div><span class="wa">מעקב</span></div>
+      <div class="item"><div><b>אבי, חולון</b><small>הצעה 9,200 ₪, מעקב שני</small></div><span class="wa">מעקב</span></div>
+      <div class="note">נתונים בדויים להדגמה.</div>
+    </div>
+  </div>
+</header>
+
+<section>
+  <div class="wrap">
+    <h2>איך זה עובד</h2>
+    <div class="three">
+      <div class="card"><div class="n">1</div><h3>כל פנייה נכנסת לרשימה אחת</h3><p>מטופס קצר שאפשר לשים באינסטגרם או בגוגל, או שורה שמוסיפים ביד אחרי שיחת טלפון. אפשר גם לייבא קובץ מהתוכנה שכבר יש לך.</p></div>
+      <div class="card"><div class="n">2</div><h3>בשמונה בבוקר מגיעה הרשימה</h3><p>מי פנה ועוד לא קיבל תשובה, על איזו הצעה עברו 3 ימים בלי מענה, ומתי כבר עדיף לוותר. בשבת אין רשימה.</p></div>
+      <div class="card"><div class="n">3</div><h3>לחיצה אחת, ההודעה מוכנה</h3><p>וואטסאפ נפתח אצלך בטלפון עם הודעה בשם שלך. אתה קורא, משנה אם צריך, ושולח. שום דבר לא נשלח בלעדיך.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrap">
+    <h2>למי זה מתאים</h2>
+    <ul class="checks">
+      <li>מקבל לפחות 3 פניות בשבוע</li>
+      <li>שולח הצעות מחיר ומחכה ימים לתשובה</li>
+      <li>היום רושם במחברת, בראש או בוואטסאפ</li>
+      <li>כבר עובד עם חשבונית ירוקה / מורנינג ורוצה תזכורות מעל זה</li>
+    </ul>
+    <h2 style="margin-top:28px">מה זה לא</h2>
+    <ul class="checks nots">
+      <li>לא בוט ששולח הודעות לבד</li>
+      <li>לא מערכת CRM חדשה ללמוד</li>
+      <li>לא הבטחה ל"עוד X% סגירות"</li>
+      <li>לא שומר את הלקוחות שלך אצלנו</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>מחיר</h2>
+    <table class="price">
+      <tr><th>מה</th><th>כמה</th><th>מה כלול</th></tr>
+      <tr><td>ניסיון</td><td class="big">0 ₪</td><td>שבועיים. אני מגדיר הכול איתך בשיחה של חצי שעה. בסוף שואל 3 שאלות.</td></tr>
+      <tr><td>הקמה</td><td class="big"><span class="ph">750–1,200 ₪</span></td><td>חד-פעמי, אם החלטת להמשיך: טופס פניות, תבניות הודעה בסגנון שלך, ייבוא מהקובץ הקיים.</td></tr>
+      <tr><td>תמיכה (לא חובה)</td><td class="big"><span class="ph">79–99 ₪ לחודש</span></td><td>שינויים קטנים ותיקונים. אפשר לבטל מתי שרוצים, והגיליון נשאר שלך.</td></tr>
+    </table>
+    <p class="note">המחירים טיוטה. בשוק, אוטומציה לתהליך אחד עולה 2,000–10,000 ₪ (מחירונים ציבוריים, 11.2026).</p>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrap">
+    <h2>מה אומרים</h2>
+    <div class="card"><p><span class="ph">[ריק עד הלקוח הראשון. רק ציטוט אמיתי, באישור בכתב, עם שם העסק רק אם הסכים.]</span></p></div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>שאלות</h2>
+    <details><summary>מי רואה את הלקוחות שלי?</summary><p>רק אתה. הגיליון בחשבון Google שלך, ואתה זה שמאשר את ההרשאות. אני לא שומר עותק.</p></details>
+    <details><summary>מה אם אני כבר עם חשבונית ירוקה / מורנינג?</summary><p>מצוין. לא מחליפים אותה. מייבאים ממנה את רשימת הפניות, ומוסיפים רק את מה שחסר: למי לחזור היום.</p></details>
+    <details><summary>זה שולח הודעות במקומי?</summary><p>לא. זה מכין את ההודעה ופותח את וואטסאפ. השליחה תמיד שלך.</p></details>
+    <details><summary>מה קורה אם אני מפסיק?</summary><p>הגיליון והנתונים נשארים אצלך. התזכורת היומית פשוט מפסיקה.</p></details>
+  </div>
+</section>
+
+<section class="alt" id="contact">
+  <div class="wrap">
+    <h2>רוצה לנסות?</h2>
+    <p><span class="ph">[דרך יצירת קשר: רק אחרי שהבעלים מחליט. לא טופס, לא מספר, לא מייל בטיוטה הזו.]</span></p>
+  </div>
+</section>
+
+<footer><div class="wrap"><span class="ph">[שם העסק / עוסק פטור מס' ...]</span> · טיוטה, לא פורסם</div></footer>
+</body>
+</html>
