@@ -29,4 +29,6 @@ public class MyAnswers {
     public static boolean isSortedQueue(Queue<Integer> q) { throw new UnsupportedOperationException(); }
     public static int countGreater(BinNode<Integer> t, int x) { throw new UnsupportedOperationException(); }
     public static void mirror(BinNode<Integer> t) { throw new UnsupportedOperationException(); }
+    public static String preorder(BinNode<Integer> t) { throw new UnsupportedOperationException(); }
+    public static void reverseQueue(Queue<Integer> q) { throw new UnsupportedOperationException(); }
 }

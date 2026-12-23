@@ -6,7 +6,7 @@ import java.util.concurrent.*;
 import java.util.function.*;
 
 /**
- * Runs the 20 questions against a solution class (by method name, via reflection).
+ * Runs the 22 questions against a solution class (by method name, via reflection).
  * Every input is built fresh for each test, and "unchanged afterwards" is checked too.
  *
  * Hints (no AI): each test can carry its own hint, so the hint matches the case that failed,
@@ -158,7 +158,13 @@ public class Bank {
         Map.entry("Q17 removeFirst", "מחיקת המופע הראשון של x מרשימה"),
         Map.entry("Q18 isSortedQueue", "האם התור ממוין (והתור לא משתנה)"),
         Map.entry("Q19 countGreater", "כמה צמתים גדולים מ-x (בכל עץ בינארי)"),
-        Map.entry("Q20 mirror", "שיקוף עץ במקום"));
+        Map.entry("Q20 mirror", "שיקוף עץ במקום"),
+        Map.entry("Q21 preorder", "סריקה תחילית (preorder) של עץ"),
+        Map.entry("Q22 reverseQueue", "היפוך תור ברקורסיה"));
+
+    /** Topics marked X in the 2027 focus document (meyda.education.gov.il/files/portal_talmidim/mikud/2027/computer.pdf, read 23.12.2026):
+     *  stack (chapter 3) and binary search tree. Still in the bank, but marked, so a student can skip them for 2027. */
+    static final Set<String> OUT_2027 = Set.of("Q1 stackSize", "Q2 removeAll", "Q3 isBalanced", "Q16 reverseStack", "Q14 isBST");
 
     /** Fallback hint per question, used when the failing test has no hint of its own. Same text as QUESTIONS.md. */
     static final Map<String, String> HINTS = Map.ofEntries(
@@ -181,7 +187,9 @@ public class Bank {
         Map.entry("Q17 removeFirst", "מה אם x נמצא בחוליה הראשונה? מי הראש החדש, ומה הפעולה מחזירה?"),
         Map.entry("Q18 isSortedQueue", "מצאת שהתור לא ממוין ויצאת מהפעולה. מה קרה לאיברים שכבר הוצאו לתור העזר?"),
         Map.entry("Q19 countGreater", "זה לא בהכרח עץ חיפוש: צומת גדול מ-x יכול להיות גם משמאל. צריך לבדוק את שני תתי-העצים תמיד."),
-        Map.entry("Q20 mirror", "אחרי t.setLeft(...), מה t.getLeft() מחזיר? שמור את הילד במשתנה לפני שמשנים."));
+        Map.entry("Q20 mirror", "אחרי t.setLeft(...), מה t.getLeft() מחזיר? שמור את הילד במשתנה לפני שמשנים."),
+        Map.entry("Q21 preorder", "תחילית = קודם הצומת עצמו, אחר כך כל השמאלי, ואז כל הימני. באיזה סדר חיברת?"),
+        Map.entry("Q22 reverseQueue", "ברקורסיה: מוציאים איבר, הופכים את השאר, ורק אז מכניסים אותו. מה עשית לפני הקריאה ומה אחריה?"));
 
     // Shared case hints.
     static final String H_UNCHANGED_STACK = "הספירה נכונה, אבל המחסנית של הקורא השתנתה. איפה שמרת את מה שהוצאת, והחזרת אותו?";
@@ -312,6 +320,15 @@ public class Bank {
                 "שרשרת שמאלית צריכה להפוך לשרשרת ימנית. אחרי השיקוף, מה יש בצד שמאל של 3?");
         check("Q20 mirror", "null", () -> { call("mirror", (Object) null); return "ok"; }, "ok", "עץ ריק: אין מה לשקף. בודקים null לפני getLeft()?");
 
+        // Q21 preorder
+        check("Q21 preorder", "tree A", () -> call("preorder", treeA()), "8 3 1 6 10 14", null);
+        check("Q21 preorder", "left chain", () -> call("preorder", chain()), "3 2 1", "בשרשרת שמאלית הסדר התחילי הוא 3 2 1: הצומת לפני הילדים שלו.");
+        check("Q21 preorder", "null", () -> call("preorder", (Object) null), "", "עץ ריק: מחרוזת ריקה, בלי רווחים ובלי \"null\".");
+        // Q22 reverseQueue
+        { Queue<Integer> q = queue(1, 2, 3, 4); check("Q22 reverseQueue", "[1,2,3,4]", () -> { call("reverseQueue", q); return q.dump(); }, "[4, 3, 2, 1]", null); }
+        { Queue<Integer> q = queue(); check("Q22 reverseQueue", "empty", () -> { call("reverseQueue", q); return q.dump(); }, "[]", "תור ריק: זה תנאי העצירה. בודקים isEmpty לפני remove?"); }
+        { Queue<Integer> q = queue(7); check("Q22 reverseQueue", "[7]", () -> { call("reverseQueue", q); return q.dump(); }, "[7]", "תור של איבר אחד נשאר כמו שהוא."); }
+
         // ---- per question: status + the hint of the FIRST failing test ----
         Map<String, List<R>> byQ = new LinkedHashMap<>();
         for (R r : results) byQ.computeIfAbsent(r.q(), k -> new ArrayList<>()).add(r);
@@ -325,7 +342,7 @@ public class Bank {
         } else {
             if (quiet) for (var e : byQ.entrySet()) {
                 long ok = e.getValue().stream().filter(R::ok).count();
-                System.out.printf("%-17s %s (%d/%d)%n", e.getKey(), ok == e.getValue().size() ? "OK  " : "FAIL", ok, e.getValue().size());
+                System.out.printf("%-17s %s (%d/%d)%s%n", e.getKey(), ok == e.getValue().size() ? "OK  " : "FAIL", ok, e.getValue().size(), OUT_2027.contains(e.getKey()) ? "  [לא במיקוד 2027]" : "");
             }
             boolean any = false; List<String> notWritten = new ArrayList<>();
             for (var e : byQ.entrySet()) {
@@ -370,7 +387,7 @@ public class Bank {
          .append(".hint{margin:10px 0 0;padding:10px 12px;background:#fff8e6;border-inline-start:4px solid #f5a524;border-radius:6px}")
          .append("details summary{cursor:pointer;color:var(--mute);font-size:.9rem;margin-top:8px}.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;margin-top:6px;font-size:.85rem}")
          .append("th,td{border-bottom:1px solid var(--line);padding:4px 6px;text-align:start;vertical-align:top}td.l{direction:ltr;text-align:left;font-family:ui-monospace,Consolas,monospace;overflow-wrap:anywhere;unicode-bidi:isolate}")
-         .append(".p{color:var(--ok)}.f{color:var(--bad);font-weight:600}footer{color:var(--mute);font-size:.8rem;margin-top:24px}")
+         .append(".out{font-size:.75rem;padding:1px 8px;border-radius:99px;border:1px dashed var(--mute);color:var(--mute)}.p{color:var(--ok)}.f{color:var(--bad);font-weight:600}footer{color:var(--mute);font-size:.8rem;margin-top:24px}")
          .append("</style></head><body><main>\n");
         b.append("<h1>תוצאות הבדיקה: <code>").append(esc(sol.getName())).append("</code></h1>\n");
         b.append("<p class=\"sub\">").append(qOk).append(" מתוך ").append(total).append(" שאלות עברו את כל הבדיקות.</p>\n");
@@ -388,7 +405,8 @@ public class Bank {
             String tag = allOk ? "עברה" : todo ? (rs.get(0).kind().equals("missing") ? "לא נמצאה" : "עוד לא נכתבה") : ok + "/" + rs.size() + " בדיקות";
             String[] qm = e.getKey().split(" ", 2);
             b.append("<section class=\"q ").append(cls).append("\"><h2><span>שאלה ").append(qm[0].substring(1)).append(": ")
-             .append(esc(TITLES.getOrDefault(e.getKey(), ""))).append("</span> <code>").append(esc(qm[1])).append("</code> <span class=\"tag\">").append(tag).append("</span></h2>\n");
+             .append(esc(TITLES.getOrDefault(e.getKey(), ""))).append("</span> <code>").append(esc(qm[1])).append("</code> <span class=\"tag\">").append(tag).append("</span>")
+             .append(OUT_2027.contains(e.getKey()) ? " <span class=\"out\" title=\"מסומן X במסמך המיקוד של 2027 (מחסנית / עץ חיפוש)\">לא במיקוד 2027</span>" : "").append("</h2>\n");
             R first = rs.stream().filter(r -> !r.ok()).findFirst().orElse(null);
             if (todo) b.append("<p class=\"hint\">").append(rtl(first.kind().equals("missing") ? first.hint() : "עוד לא כתבת את הפעולה הזאת. כשתכתוב אותה, הרץ שוב.")).append("</p>\n");
             else if (first != null) b.append("<p class=\"hint\"><b>רמז</b> (לפי הבדיקה <code>").append(esc(first.name().trim())).append("</code>): ").append(rtl(first.hint())).append("</p>\n");
@@ -397,7 +415,7 @@ public class Bank {
                     .append("</td><td class=\"l\">").append(esc(r.expected())).append("</td><td class=\"l").append(r.ok() ? "" : " f").append("\">").append(esc(r.got())).append("</td></tr>\n");
             b.append("</tbody></table></div></details></section>\n");
         }
-        b.append("<p class=\"sub\" style=\"margin-top:16px\">איך לקרוא את הטבלה: בעמודות \"צפוי\" ו\"התקבל\" מחסנית מוצגת <b>מהתחתית לראש</b> (האיבר האחרון ברשימה הוא הראש), ותור <b>מהראש לסוף</b>. בשם המקרה, <code>top-first</code> אומר שהמחסנית נבנתה מהראש.</p>\n");
+        b.append("<p class=\"sub\" style=\"margin-top:16px\"><b>לא במיקוד 2027</b>: לפי מסמך המיקוד של משרד החינוך לתשפ\"ז, מחסנית ועץ חיפוש בינארי לא ייכללו בבחינה (שאלון 899271). השאלות נשארו לתרגול; בדוק מול המורה. איך לקרוא את הטבלה: בעמודות \"צפוי\" ו\"התקבל\" מחסנית מוצגת <b>מהתחתית לראש</b> (האיבר האחרון ברשימה הוא הראש), ותור <b>מהראש לסוף</b>. בשם המקרה, <code>top-first</code> אומר שהמחסנית נבנתה מהראש.</p>\n");
         b.append("<footer>הדף נוצר במחשב שלך על ידי <code>java Bank ").append(esc(sol.getName())).append(" --html</code>. שום דבר לא נשלח לאינטרנט. הרמזים קבועים (בלי AI) ולא נותנים את הפתרון.</footer>\n");
         b.append("</main></body></html>\n");
         return b.toString();

@@ -152,4 +152,17 @@ public class Solution {
         t.setLeft(t.getRight()); t.setRight(l);
         mirror(t.getLeft()); mirror(t.getRight());
     }
+    /** Q21: the values in preorder (node, left, right), separated by single spaces. */
+    public static String preorder(BinNode<Integer> t) {
+        if (t == null) return "";
+        String l = preorder(t.getLeft()), r = preorder(t.getRight());
+        return (t.getValue() + (l.isEmpty() ? "" : " " + l) + (r.isEmpty() ? "" : " " + r));
+    }
+    /** Q22: reverse the caller's queue, recursively (no helper structure). */
+    public static void reverseQueue(Queue<Integer> q) {
+        if (q.isEmpty()) return;
+        int v = q.remove();
+        reverseQueue(q);
+        q.insert(v);
+    }
 }

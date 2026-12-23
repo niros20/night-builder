@@ -137,4 +137,20 @@ public class WrongStudent {
         t.setRight(t.getLeft());
         mirror(t.getLeft()); mirror(t.getRight());
     }
+    // Q21 bug: visits left, then the node, then right: that is inorder, not preorder.
+    public static String preorder(BinNode<Integer> t) {
+        if (t == null) return "";
+        String l = preorder(t.getLeft()), r = preorder(t.getRight());
+        return ((l.isEmpty() ? "" : l + " ") + t.getValue() + (r.isEmpty() ? "" : " " + r));
+    }
+    // Q22 bug: inserts the removed value BEFORE the recursive call, so the order comes back the same.
+    public static void reverseQueue(Queue<Integer> q) {
+        reverseHelper(q, size(q));
+    }
+    private static int size(Queue<Integer> q) { Queue<Integer> t = new Queue<>(); int n = 0; while (!q.isEmpty()) { t.insert(q.remove()); n++; } while (!t.isEmpty()) q.insert(t.remove()); return n; }
+    private static void reverseHelper(Queue<Integer> q, int n) {
+        if (n == 0) return;
+        q.insert(q.remove());
+        reverseHelper(q, n - 1);
+    }
 }

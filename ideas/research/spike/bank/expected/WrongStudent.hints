@@ -18,3 +18,5 @@ HINT	Q17 removeFirst	5->1 x=5 (head)	question
 HINT	Q18 isSortedQueue	queue unchanged?	question
 HINT	Q19 countGreater	tree B x=8 (9 is on the left)	question
 HINT	Q20 mirror	tree A, inorder after	question
+HINT	Q21 preorder	tree A	question
+HINT	Q22 reverseQueue	[1,2,3,4]	question

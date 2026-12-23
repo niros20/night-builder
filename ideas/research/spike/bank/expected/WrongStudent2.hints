@@ -18,3 +18,5 @@ HINT	Q17 removeFirst	1->5->2->5 x=5	missing
 HINT	Q18 isSortedQueue	[1, 3, 3, 8]	missing
 HINT	Q19 countGreater	tree A x=7	missing
 HINT	Q20 mirror	tree A, inorder after	missing
+HINT	Q21 preorder	tree A	missing
+HINT	Q22 reverseQueue	[1,2,3,4]	missing

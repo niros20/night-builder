@@ -23,8 +23,8 @@ passed=$(run MyAnswers --summary | sed -n 's/^TOTAL: \([0-9]*\) passed.*/\1/p' |
 echo "MyAnswers template: 0 tests pass, as it should"
 tmp=$(mktemp -d); run WrongStudent2 --html "$tmp/r.html" > /dev/null || true
 n=$(grep -c '<section class="q ' "$tmp/r.html" || true); rm -rf "$tmp"
-[ "$n" = "20" ] || { echo "results page: expected 20 questions, found $n"; exit 1; }
-echo "results page: 20 questions"
+[ "$n" = "22" ] || { echo "results page: expected 22 questions, found $n"; exit 1; }
+echo "results page: 22 questions"
 # 6. the student zip has no solutions, and run.sh works inside it
 tmp=$(mktemp -d); ./make-student-zip.sh "$tmp/s.zip" > /dev/null; (cd "$tmp" && unzip -q s.zip)
 if ls "$tmp/bagrut-code" | grep -qE 'Solution|WrongStudent|expected'; then echo "student zip contains solutions"; rm -rf "$tmp"; exit 1; fi
