@@ -6,7 +6,7 @@ import java.util.concurrent.*;
 import java.util.function.*;
 
 /**
- * Runs the 15 questions against a solution class (by method name, via reflection).
+ * Runs the 20 questions against a solution class (by method name, via reflection).
  * Every input is built fresh for each test, and "unchanged afterwards" is checked too.
  *
  * Hints (no AI): each test can carry its own hint, so the hint matches the case that failed,
@@ -130,6 +130,13 @@ public class Bank {
     static BinNode<Integer> treeB() { return t(t(leaf(1), 3, leaf(9)), 8, t(null, 10, leaf(14))); }
     static BinNode<Integer> chain() { return t(t(t(null, 1, null), 2, null), 3, null); } // a "list" going left
 
+    static String inorder(BinNode<Integer> t) { if (t == null) return ""; return (inorder(t.getLeft()) + " " + t.getValue() + " " + inorder(t.getRight())).trim().replaceAll(" +", " "); }
+    static String shape(BinNode<Integer> t) {
+        if (t == null) return "-";
+        if (!t.hasLeft() && !t.hasRight()) return String.valueOf(t.getValue());
+        return t.getValue() + "(" + shape(t.getLeft()) + "," + shape(t.getRight()) + ")";
+    }
+
     /** Question titles for the results page (Hebrew, same as QUESTIONS.md). */
     static final Map<String, String> TITLES = Map.ofEntries(
         Map.entry("Q1 stackSize", "כמה איברים במחסנית (והמחסנית לא משתנה)"),
@@ -146,7 +153,12 @@ public class Bank {
         Map.entry("Q12 height", "גובה עץ"),
         Map.entry("Q13 sumLeaves", "סכום העלים"),
         Map.entry("Q14 isBST", "האם עץ חיפוש בינארי"),
-        Map.entry("Q15 countAtLevel", "כמה צמתים ברמה k"));
+        Map.entry("Q15 countAtLevel", "כמה צמתים ברמה k"),
+        Map.entry("Q16 reverseStack", "היפוך מחסנית במקום"),
+        Map.entry("Q17 removeFirst", "מחיקת המופע הראשון של x מרשימה"),
+        Map.entry("Q18 isSortedQueue", "האם התור ממוין (והתור לא משתנה)"),
+        Map.entry("Q19 countGreater", "כמה צמתים גדולים מ-x (בכל עץ בינארי)"),
+        Map.entry("Q20 mirror", "שיקוף עץ במקום"));
 
     /** Fallback hint per question, used when the failing test has no hint of its own. Same text as QUESTIONS.md. */
     static final Map<String, String> HINTS = Map.ofEntries(
@@ -164,7 +176,12 @@ public class Bank {
         Map.entry("Q12 height", "מה הפעולה מחזירה לצומת יחיד? לפי ההגדרה צריך 0."),
         Map.entry("Q13 sumLeaves", "עלה = אין לו אף ילד. || או &&?"),
         Map.entry("Q14 isBST", "צומת יכול להיות גדול מאביו ועדיין בתת-העץ השמאלי של הסבא. מה צריך להעביר לרקורסיה?"),
-        Map.entry("Q15 countAtLevel", "לפי ההגדרה, מה צריך להחזיר כש-k=0?"));
+        Map.entry("Q15 countAtLevel", "לפי ההגדרה, מה צריך להחזיר כש-k=0?"),
+        Map.entry("Q16 reverseStack", "העברה למחסנית עזר אחת ובחזרה מחזירה את אותו סדר. כמה העברות צריך כדי שהסדר יתהפך במחסנית של הקורא?"),
+        Map.entry("Q17 removeFirst", "מה אם x נמצא בחוליה הראשונה? מי הראש החדש, ומה הפעולה מחזירה?"),
+        Map.entry("Q18 isSortedQueue", "מצאת שהתור לא ממוין ויצאת מהפעולה. מה קרה לאיברים שכבר הוצאו לתור העזר?"),
+        Map.entry("Q19 countGreater", "זה לא בהכרח עץ חיפוש: צומת גדול מ-x יכול להיות גם משמאל. צריך לבדוק את שני תתי-העצים תמיד."),
+        Map.entry("Q20 mirror", "אחרי t.setLeft(...), מה t.getLeft() מחזיר? שמור את הילד במשתנה לפני שמשנים."));
 
     // Shared case hints.
     static final String H_UNCHANGED_STACK = "הספירה נכונה, אבל המחסנית של הקורא השתנתה. איפה שמרת את מה שהוצאת, והחזרת אותו?";
@@ -262,6 +279,38 @@ public class Bank {
         check("Q15 countAtLevel", "tree A k=0", () -> call("countAtLevel", treeA(), 0), 1, null);
         check("Q15 countAtLevel", "tree A k=2", () -> call("countAtLevel", treeA(), 2), 3, "ברמה 2 של עץ A יש 3 צמתים: 1, 6, 14 (ל-10 אין ילד שמאלי). בודקים שהצומת קיים (לא null) לפני שסופרים אותו? ובכל ירידה k קטן ב-1?");
         check("Q15 countAtLevel", "tree A k=5", () -> call("countAtLevel", treeA(), 5), 0, "רמה עמוקה מהעץ: 0. מה קורה כשהרקורסיה מגיעה ל-null לפני ש-k הגיע ל-0?");
+
+        // Q16 reverseStack
+        { Stack<Integer> s = stack(1, 2, 3); check("Q16 reverseStack", "top-first [1,2,3]", () -> { call("reverseStack", s); return s.dump(); }, stack(3, 2, 1).dump(), null); }
+        { Stack<Integer> s = stack(); check("Q16 reverseStack", "empty", () -> { call("reverseStack", s); return s.dump(); }, "[]", "מחסנית ריקה נשארת ריקה, בלי pop על מחסנית ריקה."); }
+        { Stack<Integer> s = stack(5, 6); check("Q16 reverseStack", "top-first [5,6]", () -> { call("reverseStack", s); return s.dump(); }, stack(6, 5).dump(),
+                "בסוף, 6 צריך להיות בראש של המחסנית של הקורא. השמה s = ... לא משנה את המחסנית שלו."); }
+        // Q17 removeFirst
+        check("Q17 removeFirst", "1->5->2->5 x=5", () -> str((Node<Integer>) call("removeFirst", list(1, 5, 2, 5), 5)), "1->2->5",
+                "רק המופע הראשון נמחק. אחרי שמחקת, עוצרים?");
+        check("Q17 removeFirst", "5->1 x=5 (head)", () -> str((Node<Integer>) call("removeFirst", list(5, 1), 5)), "1", null);
+        check("Q17 removeFirst", "1->2 x=9 (not found)", () -> str((Node<Integer>) call("removeFirst", list(1, 2), 9)), "1->2",
+                "x לא ברשימה: הרשימה חוזרת כמו שהיא. מה הלולאה עושה כשהיא מגיעה לסוף?");
+        check("Q17 removeFirst", "1->2 x=2 (last)", () -> str((Node<Integer>) call("removeFirst", list(1, 2), 2)), "1",
+                "מחיקת החוליה האחרונה: ה-next של החוליה שלפניה צריך להיות null.");
+        check("Q17 removeFirst", "null x=1", () -> str((Node<Integer>) call("removeFirst", null, 1)), "null", "רשימה ריקה: מחזירים null.");
+        // Q18 isSortedQueue
+        for (Object[] c : new Object[][]{{new int[]{1, 3, 3, 8}, true, "תור ממוין (עם ערכים שווים) נפסל. שכנים שווים מותרים: < או <=?"},
+                {new int[]{4, 9, 2, 7}, false, "9 ואחריו 2: התור לא ממוין. משווים כל איבר לזה שלפניו?"},
+                {new int[]{}, true, "תור ריק נחשב ממוין."}}) {
+            Queue<Integer> q = queue((int[]) c[0]); String before = q.dump();
+            check("Q18 isSortedQueue", Arrays.toString((int[]) c[0]), () -> call("isSortedQueue", q), c[1], (String) c[2]);
+            checkAfter("Q18 isSortedQueue", "  queue unchanged?", q::dump, before, null);
+        }
+        // Q19 countGreater
+        check("Q19 countGreater", "tree A x=7", () -> call("countGreater", treeA(), 7), 3, "בעץ A גדולים מ-7: 8, 10, 14. כל צומת נבדק פעם אחת?");
+        check("Q19 countGreater", "tree B x=8 (9 is on the left)", () -> call("countGreater", treeB(), 8), 3, null);
+        check("Q19 countGreater", "null x=0", () -> call("countGreater", null, 0), 0, "עץ ריק: 0.");
+        // Q20 mirror
+        check("Q20 mirror", "tree A, inorder after", () -> { BinNode<Integer> r = treeA(); call("mirror", r); return inorder(r); }, "14 10 8 6 3 1", null);
+        check("Q20 mirror", "left chain -> right chain", () -> { BinNode<Integer> r = chain(); call("mirror", r); return shape(r); }, "3(-,2(-,1))",
+                "שרשרת שמאלית צריכה להפוך לשרשרת ימנית. אחרי השיקוף, מה יש בצד שמאל של 3?");
+        check("Q20 mirror", "null", () -> { call("mirror", (Object) null); return "ok"; }, "ok", "עץ ריק: אין מה לשקף. בודקים null לפני getLeft()?");
 
         // ---- per question: status + the hint of the FIRST failing test ----
         Map<String, List<R>> byQ = new LinkedHashMap<>();

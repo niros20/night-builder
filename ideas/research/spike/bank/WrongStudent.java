@@ -97,4 +97,44 @@ public class WrongStudent {
         if (k == 1) return 1;
         return countAtLevel(t.getLeft(), k - 1) + countAtLevel(t.getRight(), k - 1);
     }
+
+    // Q16 bug: one helper stack, there and back: the order comes back the same, nothing is reversed.
+    public static void reverseStack(Stack<Integer> s) {
+        Stack<Integer> tmp = new Stack<>();
+        while (!s.isEmpty()) tmp.push(s.pop());
+        while (!tmp.isEmpty()) s.push(tmp.pop());
+    }
+    // Q17 bug: never checks the head itself, so x in the first node is not removed.
+    public static Node<Integer> removeFirst(Node<Integer> head, int x) {
+        Node<Integer> p = head;
+        while (p != null && p.hasNext()) {
+            if (p.getNext().getValue() == x) { p.setNext(p.getNext().getNext()); return head; }
+            p = p.getNext();
+        }
+        return head;
+    }
+    // Q18 bug: returns false in the middle of the loop: the queue is left half empty.
+    public static boolean isSortedQueue(Queue<Integer> q) {
+        Queue<Integer> tmp = new Queue<>(); Integer prev = null;
+        while (!q.isEmpty()) {
+            int v = q.remove();
+            if (prev != null && v < prev) return false;
+            prev = v; tmp.insert(v);
+        }
+        while (!tmp.isEmpty()) q.insert(tmp.remove());
+        return true;
+    }
+    // Q19 bug: treats the tree as a search tree and only looks to the right of small nodes.
+    public static int countGreater(BinNode<Integer> t, int x) {
+        if (t == null) return 0;
+        if (t.getValue() <= x) return countGreater(t.getRight(), x);
+        return 1 + countGreater(t.getLeft(), x) + countGreater(t.getRight(), x);
+    }
+    // Q20 bug (the classic): the second line reads getLeft() AFTER it was already replaced.
+    public static void mirror(BinNode<Integer> t) {
+        if (t == null) return;
+        t.setLeft(t.getRight());
+        t.setRight(t.getLeft());
+        mirror(t.getLeft()); mirror(t.getRight());
+    }
 }

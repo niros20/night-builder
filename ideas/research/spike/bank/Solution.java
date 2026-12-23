@@ -1,5 +1,5 @@
 /**
- * Reference solutions for 15 bagrut-style questions (run 16, "night 1" prep of idea 1).
+ * Reference solutions for 20 bagrut-style questions (runs 16-17, prep of idea 1).
  * Questions (Hebrew text in QUESTIONS.md). Written by us in the style of the
  * Israeli CS bagrut; NOT copied from real exams.
  */
@@ -113,5 +113,43 @@ public class Solution {
         if (t == null || k < 0) return 0;
         if (k == 0) return 1;
         return countAtLevel(t.getLeft(), k - 1) + countAtLevel(t.getRight(), k - 1);
+    }
+
+    // ---------- Questions 16-20 (run 17) ----------
+    /** Q16: reverse the caller's stack in place (the old top ends at the bottom). */
+    public static void reverseStack(Stack<Integer> s) {
+        Stack<Integer> a = new Stack<>(), b = new Stack<>();
+        while (!s.isEmpty()) a.push(s.pop());
+        while (!a.isEmpty()) b.push(a.pop());
+        while (!b.isEmpty()) s.push(b.pop());
+    }
+    /** Q17: remove the FIRST node whose value is x (if any); return the head. */
+    public static Node<Integer> removeFirst(Node<Integer> head, int x) {
+        if (head == null) return null;
+        if (head.getValue() == x) return head.getNext();
+        Node<Integer> p = head;
+        while (p.hasNext() && p.getNext().getValue() != x) p = p.getNext();
+        if (p.hasNext()) p.setNext(p.getNext().getNext());
+        return head;
+    }
+    /** Q18: is the queue sorted ascending from its head (equal neighbours allowed)? The queue is unchanged afterwards. */
+    public static boolean isSortedQueue(Queue<Integer> q) {
+        Queue<Integer> tmp = new Queue<>();
+        boolean ok = true; Integer prev = null;
+        while (!q.isEmpty()) { int v = q.remove(); if (prev != null && v < prev) ok = false; prev = v; tmp.insert(v); }
+        while (!tmp.isEmpty()) q.insert(tmp.remove());
+        return ok;
+    }
+    /** Q19: how many nodes are greater than x, in ANY binary tree (not necessarily a search tree)? */
+    public static int countGreater(BinNode<Integer> t, int x) {
+        if (t == null) return 0;
+        return (t.getValue() > x ? 1 : 0) + countGreater(t.getLeft(), x) + countGreater(t.getRight(), x);
+    }
+    /** Q20: mirror the tree in place (swap left and right in every node). */
+    public static void mirror(BinNode<Integer> t) {
+        if (t == null) return;
+        BinNode<Integer> l = t.getLeft();
+        t.setLeft(t.getRight()); t.setRight(l);
+        mirror(t.getLeft()); mirror(t.getRight());
     }
 }

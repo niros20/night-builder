@@ -13,3 +13,8 @@ HINT	Q12 height	tree A	case
 HINT	Q13 sumLeaves	tree A (1+6+14)	case
 HINT	Q14 isBST	tree B (9 under 3, left of 8)	question
 HINT	Q15 countAtLevel	tree A k=0	question
+HINT	Q16 reverseStack	top-first [1,2,3]	question
+HINT	Q17 removeFirst	5->1 x=5 (head)	question
+HINT	Q18 isSortedQueue	queue unchanged?	question
+HINT	Q19 countGreater	tree B x=8 (9 is on the left)	question
+HINT	Q20 mirror	tree A, inorder after	question

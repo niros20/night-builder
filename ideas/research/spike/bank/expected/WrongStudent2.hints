@@ -13,3 +13,8 @@ HINT	Q12 height	tree A	missing
 HINT	Q13 sumLeaves	tree A (1+6+14)	missing
 HINT	Q14 isBST	tree A	case
 HINT	Q15 countAtLevel	tree A k=2	case
+HINT	Q16 reverseStack	top-first [1,2,3]	missing
+HINT	Q17 removeFirst	1->5->2->5 x=5	missing
+HINT	Q18 isSortedQueue	[1, 3, 3, 8]	missing
+HINT	Q19 countGreater	tree A x=7	missing
+HINT	Q20 mirror	tree A, inorder after	missing

@@ -23,4 +23,10 @@ public class MyAnswers {
     public static int sumLeaves(BinNode<Integer> t) { throw new UnsupportedOperationException(); }
     public static boolean isBST(BinNode<Integer> t) { throw new UnsupportedOperationException(); }
     public static int countAtLevel(BinNode<Integer> t, int k) { throw new UnsupportedOperationException(); }
+    // ---- שאלות 16-20 ----
+    public static void reverseStack(Stack<Integer> s) { throw new UnsupportedOperationException(); }
+    public static Node<Integer> removeFirst(Node<Integer> head, int x) { throw new UnsupportedOperationException(); }
+    public static boolean isSortedQueue(Queue<Integer> q) { throw new UnsupportedOperationException(); }
+    public static int countGreater(BinNode<Integer> t, int x) { throw new UnsupportedOperationException(); }
+    public static void mirror(BinNode<Integer> t) { throw new UnsupportedOperationException(); }
 }

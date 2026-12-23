@@ -23,5 +23,5 @@ passed=$(run MyAnswers --summary | sed -n 's/^TOTAL: \([0-9]*\) passed.*/\1/p' |
 echo "MyAnswers template: 0 tests pass, as it should"
 tmp=$(mktemp -d); run WrongStudent2 --html "$tmp/r.html" > /dev/null || true
 n=$(grep -c '<section class="q ' "$tmp/r.html" || true); rm -rf "$tmp"
-[ "$n" = "15" ] || { echo "results page: expected 15 questions, found $n"; exit 1; }
-echo "results page: 15 questions"
+[ "$n" = "20" ] || { echo "results page: expected 20 questions, found $n"; exit 1; }
+echo "results page: 20 questions"
