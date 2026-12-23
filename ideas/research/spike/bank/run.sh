@@ -4,6 +4,8 @@
 #   ./run.sh OtherClass
 cd "$(dirname "$0")"
 cls="${1:-MyAnswers}"
-rm -rf out && javac -encoding UTF-8 -d out *.java 2>&1 | grep -v '^Picked up' || exit 1
+rm -rf out
+if ! javac -encoding UTF-8 -d out *.java 2> out.log; then grep -v '^Picked up' out.log; rm -f out.log; echo "הקוד לא מתקמפל. תקן את השגיאות למעלה והרץ שוב."; exit 1; fi
+rm -f out.log
 java -cp out Bank "$cls" --summary --html report.html 2>/dev/null
 echo "פתח את report.html בדפדפן כדי לראות את התוצאות והרמזים."

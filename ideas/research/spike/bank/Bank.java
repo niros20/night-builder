@@ -327,13 +327,15 @@ public class Bank {
                 long ok = e.getValue().stream().filter(R::ok).count();
                 System.out.printf("%-17s %s (%d/%d)%n", e.getKey(), ok == e.getValue().size() ? "OK  " : "FAIL", ok, e.getValue().size());
             }
-            boolean any = false;
+            boolean any = false; List<String> notWritten = new ArrayList<>();
             for (var e : byQ.entrySet()) {
                 R first = e.getValue().stream().filter(r -> !r.ok()).findFirst().orElse(null);
                 if (first == null) continue;
+                if (first.kind().equals("notwritten")) { notWritten.add(e.getKey().split(" ")[0]); continue; }
                 if (!any) { System.out.println("-- רמזים (לפי הבדיקה הראשונה שנכשלה בכל שאלה) --"); any = true; }
                 System.out.println(e.getKey() + " [" + first.name().trim() + "]: " + first.hint());
             }
+            if (!notWritten.isEmpty()) System.out.println("עוד לא נכתבו (" + notWritten.size() + "): " + String.join(", ", notWritten));
         }
         if (htmlPath != null) { Files.writeString(Path.of(htmlPath), html(byQ), StandardCharsets.UTF_8); if (!hintsMode) System.out.println("Results page: " + htmlPath); }
         if (!hintsMode) System.out.printf("TOTAL: %d passed, %d failed%n", passTests, failTests);
