@@ -1,0 +1,15 @@
+HINT	Q1 stackSize	stack unchanged?	case
+HINT	Q2 removeAll	top-first [2,5,2,7,2] x=2	question
+HINT	Q3 isBalanced	"(("	question
+HINT	Q4 queueSize	queue unchanged?	case
+HINT	Q5 queueMax	[-5, -2, -8]	question
+HINT	Q6 mergeSorted	[1,4,9] + [2,3,10,12]	question
+HINT	Q7 listLength	null (empty)	question+crash
+HINT	Q8 countOf	5->1->5->5 x=5	question
+HINT	Q9 insertSorted	4->9 x=1 (new head)	question
+HINT	Q10 reverseList	1->2->3	question
+HINT	Q11 countNodes	tree A (6 nodes)	question
+HINT	Q12 height	tree A	case
+HINT	Q13 sumLeaves	tree A (1+6+14)	case
+HINT	Q14 isBST	tree B (9 under 3, left of 8)	question
+HINT	Q15 countAtLevel	tree A k=0	question

@@ -1,10 +1,27 @@
 #!/usr/bin/env bash
-# Quality gate for the question bank: the reference passes everything, and the
-# typical wrong answer of EVERY question is caught by at least one test.
+# Quality gate for the question bank:
+# 1. the reference passes everything;
+# 2. the typical wrong answer of EVERY question is caught by at least one test;
+# 3. each wrong student gets exactly the hint we expect (which test, and where the hint comes from:
+#    case | question | +crash | missing | notwritten | timeout | recursion). See expected/*.hints;
+# 4. the starter template counts nothing as passed;
+# 5. the results page is written and has one section per question.
 set -e
 cd "$(dirname "$0")"
-rm -rf out && javac -d out *.java 2>&1 | grep -v '^Picked up' || true
-java -cp out Bank Solution > /dev/null 2>&1 && echo "Solution: all tests pass" || { echo "Solution FAILS"; exit 1; }
-missed=$(java -cp out Bank WrongStudent --summary 2>/dev/null | grep -E '^Q[0-9]+ .* OK ' || true)
+rm -rf out && javac -encoding UTF-8 -d out *.java 2>&1 | grep -v '^Picked up' || true
+run() { java -cp out Bank "$@" 2>/dev/null; }
+run Solution > /dev/null && echo "Solution: all tests pass" || { echo "Solution FAILS"; exit 1; }
+missed=$(run WrongStudent --summary | grep -E '^Q[0-9]+ .* OK ' || true)
 if [ -n "$missed" ]; then echo "Wrong answers NOT caught:"; echo "$missed"; exit 1; fi
 echo "WrongStudent: the bug in every question is caught"
+for c in WrongStudent WrongStudent2; do
+  if ! diff <(run $c --hints || true) expected/$c.hints; then echo "$c: hints changed (see diff above)"; exit 1; fi
+  echo "$c: hints as expected ($(wc -l < expected/$c.hints) questions)"
+done
+passed=$(run MyAnswers --summary | sed -n 's/^TOTAL: \([0-9]*\) passed.*/\1/p' || true)
+[ "$passed" = "0" ] || { echo "MyAnswers template: $passed tests pass but nothing is written"; exit 1; }
+echo "MyAnswers template: 0 tests pass, as it should"
+tmp=$(mktemp -d); run WrongStudent2 --html "$tmp/r.html" > /dev/null || true
+n=$(grep -c '<section class="q ' "$tmp/r.html" || true); rm -rf "$tmp"
+[ "$n" = "15" ] || { echo "results page: expected 15 questions, found $n"; exit 1; }
+echo "results page: 15 questions"

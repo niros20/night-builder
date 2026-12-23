@@ -1,0 +1,15 @@
+HINT	Q1 stackSize	[]	case+crash
+HINT	Q2 removeAll	top-first [2,5,2,7,2] x=2	missing
+HINT	Q3 isBalanced	")("	case+crash
+HINT	Q4 queueSize	[3, 9, 2, 8]	missing
+HINT	Q5 queueMax	[3, 9, 2]	missing
+HINT	Q6 mergeSorted	[1,4,9] + [2,3,10,12]	missing
+HINT	Q7 listLength	1->2->3	timeout
+HINT	Q8 countOf	5->1->5->5 x=5	missing~near
+HINT	Q9 insertSorted	1->4->9 x=5	notwritten
+HINT	Q10 reverseList	1->2->3	missing
+HINT	Q11 countNodes	tree A (6 nodes)	recursion
+HINT	Q12 height	tree A	missing
+HINT	Q13 sumLeaves	tree A (1+6+14)	missing
+HINT	Q14 isBST	tree A	case
+HINT	Q15 countAtLevel	tree A k=2	case
