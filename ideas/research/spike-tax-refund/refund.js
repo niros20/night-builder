@@ -35,10 +35,10 @@ export const TEEN_POINT_FROM = 2020;
 const TEEN_POINT_DIRECT_FROM = 2022;
 // Section 46 donations: 35% credit on total donations above the yearly minimum,
 // up to 30% of taxable income (Kol Zchut, updated 2.12.2026; 2024 booklet).
-// 2020-2022: 190 (ICPAS tables; 2022 booklet). 2023: not found -> no credit
-// is computed for 2023 donations. The 35% rate was read only for 2024-2026.
-const DONATION_MIN = { 2020: 190, 2021: 190, 2022: 190, 2024: 207, 2025: 207, 2026: 207 };
-const DONATION_RATE_READ = [2024, 2025, 2026];
+// 2020-2022: 190 (ICPAS tables; 2022 booklet; Kol Zchut). 2023: 200 (Kol Zchut,
+// updated 2.12.2026; Efraty table). 35%: Kol Zchut's worked example for 2019
+// already uses 35%, so it covers 2020-2023 too.
+const DONATION_MIN = { 2020: 190, 2021: 190, 2022: 190, 2023: 200, 2024: 207, 2025: 207, 2026: 207 };
 const DONATION_RATE = 0.35;
 const DONATION_CAP_SHARE = 0.30;
 
@@ -124,7 +124,6 @@ export function estimateRefund(p) {
   if (p.teen16to18 && year < TEEN_POINT_DIRECT_FROM) warnings.push(`נקודת הזיכוי לנוער עובד נספרה. לשנת ${year} אין לנו מקור ישיר, רק דף מ-2019 שכבר מתאר אותה. כדאי לוודא בסימולטור של רשות המסים.`);
   if (Number(p.donations) > 0 && DONATION_MIN[year] === undefined) warnings.push(`לא מצאנו את סכום התרומה המינימלי ל-${year}, ולכן התרומות לא נספרו.`);
   else if (Number(p.donations) > 0 && donation === 0) warnings.push(`תרומות עד ${DONATION_MIN[year]} ₪ בשנה לא מזכות.`);
-  if (donation > 0 && !DONATION_RATE_READ.includes(year)) warnings.push(`שיעור הזיכוי על תרומות (35%) נבדק במקור רק ל-2024–2026.`);
   if (year < 2024 && (p.soldier || p.degree)) warnings.push(`כללי חייל משוחרר ותואר ראשון נבדקו במקורות של 2024–2026. ב-${year} הם יכלו להיות שונים.`);
   if (Number(p.donations) > 0) warnings.push('תרומה מזכה רק למוסד עם אישור לפי סעיף 46, ורק עם קבלה.');
   warnings.push('הערכה בלבד. לא כוללת זיכויים נוספים (הפקדה עצמאית לפנסיה, ילדים, יישוב מזכה, עולה חדש). לאמת בסימולטור של רשות המסים לפני הגשה.');

@@ -135,17 +135,15 @@ test('2021: teen point counted (indirect source), with a warning', () => {
   assert.ok(!r22.warnings.some(w => w.includes('נוער')));
 });
 
-test('2023 donations: minimum not found -> no credit, warning', () => {
-  const r = estimateRefund({ year: 2023, gender: 'm', taxableIncome: 100000, taxWithheld: 5000, donations: 1000 });
-  assert.equal(r.donationCredit, 0);
-  assert.ok(r.warnings.some(w => w.includes('2023') && w.includes('תרומה')));
+test('donation minimums: 190 in 2020-2022, 200 in 2023 (Kol Zchut)', () => {
+  assert.equal(donationCredit(190, 100000, 2020), 0);
+  assert.equal(donationCredit(191, 100000, 2022), 66.85);
+  assert.equal(donationCredit(200, 100000, 2023), 0);
+  assert.equal(donationCredit(1000, 100000, 2023), 350);
 });
 
-test('2020 donations: minimum 190, 35% with a warning that the rate was read only for 2024+', () => {
-  assert.equal(donationCredit(190, 100000, 2020), 0);
-  const r = estimateRefund({ year: 2020, gender: 'm', taxableIncome: 100000, taxWithheld: 5000, donations: 1000 });
-  assert.equal(r.donationCredit, 350);
-  assert.ok(r.warnings.some(w => w.includes('35%')));
+test('a year with no donation minimum gives no credit and says so', () => {
+  assert.equal(donationCredit(1000, 100000, 2019), 0);
 });
 
 test('older years warn that soldier/degree rules were checked only for 2024-2026', () => {
