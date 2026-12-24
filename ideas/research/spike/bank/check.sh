@@ -30,3 +30,14 @@ tmp=$(mktemp -d); ./make-student-zip.sh "$tmp/s.zip" > /dev/null; (cd "$tmp" && 
 if ls "$tmp/bagrut-code" | grep -qE 'Solution|WrongStudent|expected'; then echo "student zip contains solutions"; rm -rf "$tmp"; exit 1; fi
 (cd "$tmp/bagrut-code" && ./run.sh > /dev/null 2>&1 || true); [ -f "$tmp/bagrut-code/report.html" ] || { echo "run.sh did not work inside the student zip"; rm -rf "$tmp"; exit 1; }
 rm -rf "$tmp"; echo "student zip: no solutions inside, run.sh works"
+# 7. "paper mode": broken code gets the expected Hebrew explanation of each compile error (run 18).
+#    Three fixtures, one per javac stage: syntax (; and brackets), names (java.util habits), flow (return, init).
+for f in PaperSyntax PaperNames PaperFlow; do
+  tmp=$(mktemp -d); cp Bank.java Stack.java Queue.java Node.java BinNode.java run.sh "$tmp"; mkdir "$tmp/tools"; cp tools/Explain.java "$tmp/tools"
+  cp fixtures/$f.java.txt "$tmp/MyAnswers.java"; touch "$tmp/report.html"
+  got=$(cd "$tmp" && ./run.sh 2>/dev/null | sed '$d' || true)
+  [ ! -f "$tmp/report.html" ] || { echo "$f: stale report.html left after a compile error"; rm -rf "$tmp"; exit 1; }
+  rm -rf "$tmp"
+  if ! diff <(echo "$got") expected/$f.explain; then echo "$f: compile-error explanation changed (see diff above)"; exit 1; fi
+  echo "$f: $(grep -c '^•' expected/$f.explain) compile errors explained as expected"
+done

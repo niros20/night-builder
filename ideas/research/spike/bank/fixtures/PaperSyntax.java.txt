@@ -1,0 +1,12 @@
+/** Fixture for check.sh: syntax mistakes only. javac reports these first, before any name/type check. */
+public class MyAnswers {
+    public static int listLength(Node<Integer> head) {
+        int n = 0;
+        while (head != null) { n++; head = head.getNext(); }
+        return n
+    }
+    public static int countNodes(BinNode<Integer> t) {
+        if (t == null) return 0;
+        return 1 + countNodes(t.getLeft() + countNodes(t.getRight());
+    }
+}

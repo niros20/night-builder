@@ -1,0 +1,32 @@
+/** Fixture for check.sh: a MyAnswers written "on paper", with typical compile mistakes (java.util habits etc.). */
+public class MyAnswers {
+    public static int stackSize(Stack<Integer> s) { return s.size(); }
+    public static void removeAll(Stack<Integer> s, int x) {
+        Stack<Integer> tmp = new Stack<Integer>();
+        while (!s.empty()) { int v = s.pop(); if (v != x) tmp.push(v); }
+        while (!tmp.isEmpty()) s.push(tmp.peek()) ;
+    }
+    public static int queueSize(Queue<Integer> q) {
+        int count;
+        Queue<Integer> tmp = new Queue<Integer>();
+        while (!q.isEmpty()) { tmp.add(q.poll()); count++; }
+        return count;
+    }
+    public static int listLength(Node<Integer> head) {
+        int n = 0;
+        while (head != null) { n++; head = head.next; }
+        return n;
+    }
+    public static int countNodes(BinNode<Integer> t) {
+        if (t == null) return 0;
+        return 1 + countNodes(t.getLeft()) + countNodes(t.right());
+    }
+    public static boolean isBST(BinNode<Integer> t) {
+        if (t == null) return true;
+        if (t.hasLeft()) { if (t.getLeft().getValue() > t.getValue()) return false; }
+    }
+    public static int sumLeaves(BinNode<Integer> t) {
+        ArrayList<Integer> all = new ArrayList<>();
+        return 0;
+    }
+}

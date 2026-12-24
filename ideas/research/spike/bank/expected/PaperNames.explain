@@ -1,0 +1,18 @@
+הקוד לא מתקמפל: 7 שגיאות. על דף אין קומפיילר שיתפוס אותן, אז שווה לשים לב:
+
+• MyAnswers.java שורה 3: `size`: אין פעולת גודל במחלקה הזאת. סופרים בלולאה, ומחזירים את האיברים בעזרת מבנה עזר.
+    public static int stackSize(Stack<Integer> s) { return s.size(); }
+• MyAnswers.java שורה 6: ב-Stack של הבחינה אין `empty`. כותבים `isEmpty()`.
+    while (!s.empty()) { int v = s.pop(); if (v != x) tmp.push(v); }
+• MyAnswers.java שורה 7: ב-Stack של הבחינה אין `peek`. כותבים `top()`.
+    while (!tmp.isEmpty()) s.push(tmp.peek()) ;
+• MyAnswers.java שורה 12: ב-Queue של הבחינה אין `poll`. כותבים `remove()`.
+    while (!q.isEmpty()) { tmp.add(q.poll()); count++; }
+• MyAnswers.java שורה 17: אי אפשר לגשת ישר לשדה `next` של Node. כותבים `getNext()` / `setNext(n)`.
+    while (head != null) { n++; head = head.next; }
+• MyAnswers.java שורה 22: ב-BinNode של הבחינה אין `right`. כותבים `getRight()`.
+    return 1 + countNodes(t.getLeft()) + countNodes(t.right());
+• MyAnswers.java שורה 29: `ArrayList` הוא מ-java.util. בשאלות האלה (כמו בבחינה) עובדים עם המחלקות של יחידה 4: Stack, Queue, Node, BinNode, ומערך אם צריך.
+    ArrayList<Integer> all = new ArrayList<>();
+
+(7 מתוך 7 הוסברו. תקן מהראשונה: שגיאה אחת גוררת לפעמים אחרות.)

@@ -6,6 +6,7 @@ cd "$(dirname "$0")"
 out="${1:-student-bagrut-code.zip}"
 tmp=$(mktemp -d); mkdir "$tmp/bagrut-code"
 cp Bank.java Stack.java Queue.java Node.java BinNode.java MyAnswers.java QUESTIONS.md run.sh "$tmp/bagrut-code/"
+mkdir "$tmp/bagrut-code/tools"; cp tools/Explain.java "$tmp/bagrut-code/tools/"
 # The student's README: only how to run.
 cat > "$tmp/bagrut-code/README.md" <<'R'
 # תרגול לבגרות: 22 שאלות (5 מסומנות "לא במיקוד 2027")
@@ -13,6 +14,8 @@ cat > "$tmp/bagrut-code/README.md" <<'R'
 2. כותבים פתרונות ב-MyAnswers.java (פעולה שעוד לא נכתבה לא נחשבת טעות).
 3. מריצים ./run.sh (או: javac -d out *.java && java -cp out Bank MyAnswers --summary --html report.html)
 4. פותחים report.html בדפדפן. שום דבר לא נשלח לאינטרנט.
+
+**כמו בבחינה (על דף):** כתבו פתרון שלם על דף או בעורך פשוט בלי השלמה אוטומטית, ורק אז הריצו. אם הקוד לא מתקמפל, run.sh מסביר כל שגיאה בעברית (למשל `peek` במקום `top()`, `head.next` במקום `getNext()`, `;` חסר). כל שגיאה כזאת היא משהו שעל דף אף אחד לא היה תופס בשבילכם.
 R
 rm -f "$out"; (cd "$tmp" && zip -qr - bagrut-code) > "$out"; rm -rf "$tmp"
 echo "built $out (no Solution / WrongStudent inside)"

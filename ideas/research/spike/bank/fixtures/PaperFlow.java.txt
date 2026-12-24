@@ -1,0 +1,19 @@
+/** Fixture for check.sh: names and syntax are fine; only javac's last stage (flow) complains. */
+public class MyAnswers {
+    public static int queueSize(Queue<Integer> q) {
+        int count;
+        Queue<Integer> tmp = new Queue<Integer>();
+        while (!q.isEmpty()) { tmp.insert(q.remove()); count++; }
+        while (!tmp.isEmpty()) q.insert(tmp.remove());
+        return count;
+    }
+    public static boolean isBST(BinNode<Integer> t) {
+        if (t == null) return true;
+        if (t.hasLeft() && t.getLeft().getValue() > t.getValue()) return false;
+    }
+    public static int listLength(Node<Integer> head) {
+        if (head == null) return 0;
+        return 1 + listLength(head.getNext());
+        int n = 0;
+    }
+}
