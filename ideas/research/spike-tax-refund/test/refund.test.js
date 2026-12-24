@@ -125,12 +125,14 @@ test('2020: point value 2,628; man 2.25 points pays nothing up to 59,130', () =>
   assert.equal(r2.taxDue, 100);
 });
 
-test('2021: teen point not found -> not counted, warning says how much more', () => {
-  // 70,000 -> 7,000 tax; 2.25*2,616 = 5,886 -> 1,114 due; withheld 1,500 -> refund 386.
+test('2021: teen point counted (indirect source), with a warning', () => {
+  // 70,000 -> 7,000 tax; 3.25*2,616 = 8,502 covers it; withheld 1,500 -> refund 1,500.
   const r = estimateRefund({ year: 2021, gender: 'm', teen16to18: true, taxableIncome: 70000, taxWithheld: 1500 });
-  assert.equal(r.creditPoints.total, 2.25);
-  assert.equal(r.refund, 386);
-  assert.ok(r.warnings.some(w => w.includes('נוער') && w.includes('1,114')));
+  assert.equal(r.creditPoints.total, 3.25);
+  assert.equal(r.refund, 1500);
+  assert.ok(r.warnings.some(w => w.includes('נוער') && w.includes('2019')));
+  const r22 = estimateRefund({ year: 2022, gender: 'm', teen16to18: true, taxableIncome: 70000, taxWithheld: 1500 });
+  assert.ok(!r22.warnings.some(w => w.includes('נוער')));
 });
 
 test('2023 donations: minimum not found -> no credit, warning', () => {

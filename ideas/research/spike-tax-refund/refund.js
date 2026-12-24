@@ -28,9 +28,11 @@ const POINT_VALUE = { 2020: 2628, 2021: 2616, 2022: 2676, 2023: 2820, 2024: 2904
 const VERIFIED_YEARS = [2020, 2021, 2022, 2023, 2024, 2025, 2026];
 export const SUPPORTED_YEARS = VERIFIED_YEARS;
 // Working-teen point (16-18): seen in the 2022 booklet (boy 16-17 = 3.25,
-// girl = 3.75) and in 2024-2026 sources. Not found for 2020-2021, so it is not
-// counted there; the result says how much more it could be.
-export const TEEN_POINT_FROM = 2022;
+// girl = 3.75) and in 2024-2026 sources. For 2020-2021 the evidence is
+// indirect: protocol.co.il, published 9.6.2019, already describes the point as
+// existing. So it is counted from 2020, with a warning for 2020-2021.
+export const TEEN_POINT_FROM = 2020;
+const TEEN_POINT_DIRECT_FROM = 2022;
 // Section 46 donations: 35% credit on total donations above the yearly minimum,
 // up to 30% of taxable income (Kol Zchut, updated 2.12.2026; 2024 booklet).
 // 2020-2022: 190 (ICPAS tables; 2022 booklet). 2023: not found -> no credit
@@ -119,11 +121,7 @@ export function estimateRefund(p) {
   const warnings = [];
   if (!VERIFIED_YEARS.includes(year)) warnings.push(`נתוני ${year} לא אומתו מול מקור (הנחה: זהים ל-2025).`);
   if (p.degree && p.degree.endYear && p.degree.endYear < 2014) warnings.push('תואר שהסתיים לפני 2014: הכללים שונים ולא חושבו.');
-  if (p.teen16to18 && year < TEEN_POINT_FROM) {
-    const due2 = Math.max(0, taxDue - POINT_VALUE[year]);
-    const more = round2(Math.max(0, withheld - due2) - Math.max(0, withheld - taxDue));
-    warnings.push(`נקודת הזיכוי לנוער עובד (16–18) לא נמצאה במקורות של ${year}, ולכן לא נספרה.${more >= 1 ? ` אם היא הייתה קיימת אז, ההחזר גבוה בעד ${Math.round(more).toLocaleString('he-IL')} ₪.` : ''}`);
-  }
+  if (p.teen16to18 && year < TEEN_POINT_DIRECT_FROM) warnings.push(`נקודת הזיכוי לנוער עובד נספרה. לשנת ${year} אין לנו מקור ישיר, רק דף מ-2019 שכבר מתאר אותה. כדאי לוודא בסימולטור של רשות המסים.`);
   if (Number(p.donations) > 0 && DONATION_MIN[year] === undefined) warnings.push(`לא מצאנו את סכום התרומה המינימלי ל-${year}, ולכן התרומות לא נספרו.`);
   else if (Number(p.donations) > 0 && donation === 0) warnings.push(`תרומות עד ${DONATION_MIN[year]} ₪ בשנה לא מזכות.`);
   if (donation > 0 && !DONATION_RATE_READ.includes(year)) warnings.push(`שיעור הזיכוי על תרומות (35%) נבדק במקור רק ל-2024–2026.`);
