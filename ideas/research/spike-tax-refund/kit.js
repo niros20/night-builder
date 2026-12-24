@@ -15,12 +15,12 @@
 // - Processing time: the official page gives none. Bizportal and one secondary
 //   site give different statutory rules, so the kit shows no promise of a date.
 
-import { estimateRefund } from './refund.js';
+import { estimateRefund, SUPPORTED_YEARS } from './refund.js';
 import { checkPayslip } from './payslip.js';
 import { filingRoute, teenPoint, docsFor135, FILING_SOURCES } from './filing.js';
 
 export const REFUND_YEARS_BACK = 6;
-export const CALC_YEARS = [2024, 2025, 2026]; // years refund.js has verified data for
+export const CALC_YEARS = SUPPORTED_YEARS; // years refund.js has sourced data for (2020-2026 since run 19)
 
 export const LINKS = {
   form135: { label: 'בקשה להחזר מס (טופס 135) באתר רשות המסים', url: 'https://www.gov.il/he/service/itc135' },
@@ -128,7 +128,7 @@ export function buildResult(input) {
     const teen = teenAge === 'yes';
     route = filingRoute({ year, taxableIncome: refundInput.taxableIncome, birthDate: p.birthDate, extra: input.extra });
     if (!CALC_YEARS.includes(year)) {
-      know.push(`למחשבון יש נתונים מאומתים רק ל-${CALC_YEARS.join(', ')}. על ${year} אפשר לבדוק בסימולטור של רשות המסים.`);
+      know.push(`למחשבון יש נתונים רק ל-${CALC_YEARS[0]}–${CALC_YEARS[CALC_YEARS.length - 1]}. על ${year} אפשר לבדוק בסימולטור של רשות המסים.`);
     } else {
       refundResult = estimateRefund({ year, gender: p.gender, teen16to18: teen, soldier: p.soldier, degree: p.degree, ...refundInput });
       if (teenAge === 'maybe') {

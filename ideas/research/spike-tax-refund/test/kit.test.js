@@ -74,10 +74,22 @@ test('current-year estimate is a forecast: no "file now" step, a January step in
   assert.ok(!r.todo.some(t => t.includes('להגיש בקשה')));
 });
 
-test('a year without verified data (2022) gives no number, only a pointer', () => {
-  const r = buildResult({ today: TODAY, profile: { gender: 'm' }, refund: { year: 2022, taxableIncome: 30000, taxWithheld: 700 } });
+test('a year without data (2019, closed) gives no number, only a pointer', () => {
+  const r = buildResult({ today: TODAY, profile: { gender: 'm' }, refund: { year: 2019, taxableIncome: 30000, taxWithheld: 700 } });
   assert.equal(r.money.length, 0);
-  assert.ok(r.know.some(k => k.includes('2022')));
+  assert.ok(r.know.some(k => k.includes('2019')));
+});
+
+test('run 19: 2020 (closing) now gives a number and the closing date', () => {
+  const r = buildResult({ today: TODAY, profile: { gender: 'm' }, refund: { year: 2020, taxableIncome: 40000, taxWithheld: 900 } });
+  assert.equal(r.money[0].amount, 900);
+  assert.ok(r.know.some(k => k.includes('2020') && k.includes('31.12.2026')));
+  assert.ok(r.todo.some(t => t.includes('טופס 135')));
+});
+
+test('run 19: 2022 gives a number', () => {
+  const r = buildResult({ today: TODAY, profile: { gender: 'm' }, refund: { year: 2022, taxableIncome: 30000, taxWithheld: 700 } });
+  assert.equal(r.money[0].amount, 700);
 });
 
 test('owing tax is shown as a warning, never as money', () => {

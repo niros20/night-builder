@@ -99,3 +99,54 @@ test('unsupported year throws', () => {
 });
 
 function round(x) { return Math.round(x * 100) / 100; }
+
+// Run 19: 2020-2023 (Kol Zchut past brackets + ICPAS / gov.il 2022 booklet / Deloitte 2023).
+test('2020-2023 brackets: first band edges', () => {
+  assert.equal(bracketTax(75960, 2020), 7596);
+  assert.equal(bracketTax(75480, 2021), 7548);
+  assert.equal(bracketTax(77400, 2022), 7740);
+  assert.equal(bracketTax(81480, 2023), 8148);
+});
+
+test('2022 booklet: teen boy 16-17 = 3.25 points -> tax-free up to 3.25*2676/10%', () => {
+  // 3.25 * 2,676 = 8,697 -> covers 10% tax on 86,970, but the 10% band ends at 77,400,
+  // so check a salary inside the band: 77,400 -> 7,740 tax < 8,697 -> no tax due.
+  const r = estimateRefund({ year: 2022, gender: 'm', teen16to18: true, taxableIncome: 77400, taxWithheld: 1200 });
+  assert.equal(r.creditPoints.total, 3.25);
+  assert.equal(r.taxDue, 0);
+  assert.equal(r.refund, 1200);
+});
+
+test('2020: point value 2,628; man 2.25 points pays nothing up to 59,130', () => {
+  const r = estimateRefund({ year: 2020, gender: 'm', taxableIncome: 59130, taxWithheld: 500 });
+  assert.equal(r.creditValue, 5913);
+  assert.equal(r.taxDue, 0);
+  const r2 = estimateRefund({ year: 2020, gender: 'm', taxableIncome: 60130, taxWithheld: 500 });
+  assert.equal(r2.taxDue, 100);
+});
+
+test('2021: teen point not found -> not counted, warning says how much more', () => {
+  // 70,000 -> 7,000 tax; 2.25*2,616 = 5,886 -> 1,114 due; withheld 1,500 -> refund 386.
+  const r = estimateRefund({ year: 2021, gender: 'm', teen16to18: true, taxableIncome: 70000, taxWithheld: 1500 });
+  assert.equal(r.creditPoints.total, 2.25);
+  assert.equal(r.refund, 386);
+  assert.ok(r.warnings.some(w => w.includes('נוער') && w.includes('1,114')));
+});
+
+test('2023 donations: minimum not found -> no credit, warning', () => {
+  const r = estimateRefund({ year: 2023, gender: 'm', taxableIncome: 100000, taxWithheld: 5000, donations: 1000 });
+  assert.equal(r.donationCredit, 0);
+  assert.ok(r.warnings.some(w => w.includes('2023') && w.includes('תרומה')));
+});
+
+test('2020 donations: minimum 190, 35% with a warning that the rate was read only for 2024+', () => {
+  assert.equal(donationCredit(190, 100000, 2020), 0);
+  const r = estimateRefund({ year: 2020, gender: 'm', taxableIncome: 100000, taxWithheld: 5000, donations: 1000 });
+  assert.equal(r.donationCredit, 350);
+  assert.ok(r.warnings.some(w => w.includes('35%')));
+});
+
+test('older years warn that soldier/degree rules were checked only for 2024-2026', () => {
+  const r = estimateRefund({ year: 2021, gender: 'm', taxableIncome: 50000, taxWithheld: 500, soldier: { dischargeYear: 2020, dischargeMonth: 3, serviceMonths: 32 } });
+  assert.ok(r.warnings.some(w => w.includes('חייל משוחרר')));
+});

@@ -5,7 +5,15 @@
 // Annual brackets for employment income: [upper bound, rate].
 // 2025 per Efraty CPA tables; Kol Zchut says 2024 = 2025 (inferred, not read).
 // 2026 per Kol Zchut (20% band widened to 228,000, retroactive to Jan 2026).
+// 2020-2023 added in run 19 (Kol Zchut "מדרגות מס הכנסה - נתוני עבר", updated
+// 17.12.2026). Second source for each: ICPAS tax tables 2020/2021/2022 and the
+// Tax Authority's 2022 booklet (gov.il); Deloitte Israel Highlights 2023.
+// The top band is 47% + 3% surtax (sec. 121B) above the surtax threshold.
 const BRACKETS = {
+  2020: [[75960, .10], [108960, .14], [174960, .20], [243120, .31], [505920, .35], [651600, .47], [Infinity, .50]],
+  2021: [[75480, .10], [108360, .14], [173880, .20], [241680, .31], [502920, .35], [647640, .47], [Infinity, .50]],
+  2022: [[77400, .10], [110880, .14], [178080, .20], [247440, .31], [514920, .35], [663240, .47], [Infinity, .50]],
+  2023: [[81480, .10], [116760, .14], [187440, .20], [260520, .31], [542160, .35], [698280, .47], [Infinity, .50]],
   2024: [[84120, .10], [120720, .14], [193800, .20], [269280, .31], [560280, .35], [721560, .47], [Infinity, .50]],
   2025: [[84120, .10], [120720, .14], [193800, .20], [269280, .31], [560280, .35], [721560, .47], [Infinity, .50]],
   2026: [[84120, .10], [120720, .14], [228000, .20], [301200, .31], [560280, .35], [721560, .47], [Infinity, .50]],
@@ -14,11 +22,21 @@ const BRACKETS = {
 // 2024 brackets and point value verified in run 4 against the Tax Authority's
 // 2024 annual deductions booklet (gov.il). Above 721,560 the 2024 booklet has
 // 47% + 3% surtax (sec. 121B), which equals the 50% band used here.
-const POINT_VALUE = { 2024: 2904, 2025: 2904, 2026: 2904 };
-const VERIFIED_YEARS = [2024, 2025, 2026];
+// 2020-2023 (run 19): Kol Zchut "נקודת זיכוי" table; 2020-2022 also in ICPAS
+// tables (219/218/223 a month). 2023 (235 a month) has one source only.
+const POINT_VALUE = { 2020: 2628, 2021: 2616, 2022: 2676, 2023: 2820, 2024: 2904, 2025: 2904, 2026: 2904 };
+const VERIFIED_YEARS = [2020, 2021, 2022, 2023, 2024, 2025, 2026];
+export const SUPPORTED_YEARS = VERIFIED_YEARS;
+// Working-teen point (16-18): seen in the 2022 booklet (boy 16-17 = 3.25,
+// girl = 3.75) and in 2024-2026 sources. Not found for 2020-2021, so it is not
+// counted there; the result says how much more it could be.
+export const TEEN_POINT_FROM = 2022;
 // Section 46 donations: 35% credit on total donations above the yearly minimum,
 // up to 30% of taxable income (Kol Zchut, updated 2.12.2026; 2024 booklet).
-const DONATION_MIN = { 2024: 207, 2025: 207, 2026: 207 };
+// 2020-2022: 190 (ICPAS tables; 2022 booklet). 2023: not found -> no credit
+// is computed for 2023 donations. The 35% rate was read only for 2024-2026.
+const DONATION_MIN = { 2020: 190, 2021: 190, 2022: 190, 2024: 207, 2025: 207, 2026: 207 };
+const DONATION_RATE_READ = [2024, 2025, 2026];
 const DONATION_RATE = 0.35;
 const DONATION_CAP_SHARE = 0.30;
 
@@ -67,7 +85,7 @@ export function degreePointsForYear(degree, year) {
 
 export function donationCredit(donations, income, year) {
   const d = Math.max(0, Number(donations) || 0);
-  if (d <= (DONATION_MIN[year] ?? 207)) return 0;
+  if (DONATION_MIN[year] === undefined || d <= DONATION_MIN[year]) return 0;
   return round2(Math.min(d, income * DONATION_CAP_SHARE) * DONATION_RATE);
 }
 
@@ -76,7 +94,7 @@ export function creditPoints(p, year) {
   if (p.gender === 'f') parts.push({ label: 'אישה', points: 0.5 });
   // Working teens aged 16-18: 1 point (Kol Zchut "נקודות זיכוי לנוער עובד" and
   // "ניכוי מס משכר של בני נוער", 2026). Exact boundary years not stated there.
-  if (p.teen16to18) parts.push({ label: 'נער/ה עובד/ת בגיל 16–18', points: 1 });
+  if (p.teen16to18 && year >= TEEN_POINT_FROM) parts.push({ label: 'נער/ה עובד/ת בגיל 16–18', points: 1 });
   const sp = p.soldier ? soldierPointsForYear({ ...p.soldier, gender: p.gender }, year) : 0;
   if (sp > 0) parts.push({ label: 'חייל/ת משוחרר/ת', points: sp });
   const dp = degreePointsForYear(p.degree, year);
@@ -101,7 +119,15 @@ export function estimateRefund(p) {
   const warnings = [];
   if (!VERIFIED_YEARS.includes(year)) warnings.push(`נתוני ${year} לא אומתו מול מקור (הנחה: זהים ל-2025).`);
   if (p.degree && p.degree.endYear && p.degree.endYear < 2014) warnings.push('תואר שהסתיים לפני 2014: הכללים שונים ולא חושבו.');
-  if (Number(p.donations) > 0 && donation === 0) warnings.push(`תרומות עד ${DONATION_MIN[year]} ₪ בשנה לא מזכות.`);
+  if (p.teen16to18 && year < TEEN_POINT_FROM) {
+    const due2 = Math.max(0, taxDue - POINT_VALUE[year]);
+    const more = round2(Math.max(0, withheld - due2) - Math.max(0, withheld - taxDue));
+    warnings.push(`נקודת הזיכוי לנוער עובד (16–18) לא נמצאה במקורות של ${year}, ולכן לא נספרה.${more >= 1 ? ` אם היא הייתה קיימת אז, ההחזר גבוה בעד ${Math.round(more).toLocaleString('he-IL')} ₪.` : ''}`);
+  }
+  if (Number(p.donations) > 0 && DONATION_MIN[year] === undefined) warnings.push(`לא מצאנו את סכום התרומה המינימלי ל-${year}, ולכן התרומות לא נספרו.`);
+  else if (Number(p.donations) > 0 && donation === 0) warnings.push(`תרומות עד ${DONATION_MIN[year]} ₪ בשנה לא מזכות.`);
+  if (donation > 0 && !DONATION_RATE_READ.includes(year)) warnings.push(`שיעור הזיכוי על תרומות (35%) נבדק במקור רק ל-2024–2026.`);
+  if (year < 2024 && (p.soldier || p.degree)) warnings.push(`כללי חייל משוחרר ותואר ראשון נבדקו במקורות של 2024–2026. ב-${year} הם יכלו להיות שונים.`);
   if (Number(p.donations) > 0) warnings.push('תרומה מזכה רק למוסד עם אישור לפי סעיף 46, ורק עם קבלה.');
   warnings.push('הערכה בלבד. לא כוללת זיכויים נוספים (הפקדה עצמאית לפנסיה, ילדים, יישוב מזכה, עולה חדש). לאמת בסימולטור של רשות המסים לפני הגשה.');
   return {
