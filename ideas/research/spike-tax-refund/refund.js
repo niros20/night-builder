@@ -28,11 +28,14 @@ const POINT_VALUE = { 2020: 2628, 2021: 2616, 2022: 2676, 2023: 2820, 2024: 2904
 const VERIFIED_YEARS = [2020, 2021, 2022, 2023, 2024, 2025, 2026];
 export const SUPPORTED_YEARS = VERIFIED_YEARS;
 // Working-teen point (16-18): seen in the 2022 booklet (boy 16-17 = 3.25,
-// girl = 3.75) and in 2024-2026 sources. For 2020-2021 the evidence is
-// indirect: protocol.co.il, published 9.6.2019, already describes the point as
-// existing. So it is counted from 2020, with a warning for 2020-2021.
+// girl = 3.75) and in 2024-2026 sources. For 2020-2021 (run 20): the Tax
+// Authority's own Form 101 has the line "מלאו לי או לבן/בת זוגי 16 שנים וטרם
+// מלאו ... 18 שנים בשנת המס" both in the version updated 10.2017 and in the one
+// updated 10.2020 (used for 2021), so the point was on the official form all
+// through 2018-2021. That is an official source for the point existing, not for
+// its value (1 point, as in every later year). Counted from 2020, no warning.
 export const TEEN_POINT_FROM = 2020;
-const TEEN_POINT_DIRECT_FROM = 2022;
+const TEEN_POINT_DIRECT_FROM = 2020;
 // Section 46 donations: 35% credit on total donations above the yearly minimum,
 // up to 30% of taxable income (Kol Zchut, updated 2.12.2026; 2024 booklet).
 // 2020-2022: 190 (ICPAS tables; 2022 booklet; Kol Zchut). 2023: 200 (Kol Zchut,

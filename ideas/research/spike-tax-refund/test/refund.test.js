@@ -125,12 +125,15 @@ test('2020: point value 2,628; man 2.25 points pays nothing up to 59,130', () =>
   assert.equal(r2.taxDue, 100);
 });
 
-test('2021: teen point counted (indirect source), with a warning', () => {
+test('2020-2021: teen point counted, no warning (on Form 101 versions 10.2017 and 10.2020)', () => {
   // 70,000 -> 7,000 tax; 3.25*2,616 = 8,502 covers it; withheld 1,500 -> refund 1,500.
   const r = estimateRefund({ year: 2021, gender: 'm', teen16to18: true, taxableIncome: 70000, taxWithheld: 1500 });
   assert.equal(r.creditPoints.total, 3.25);
   assert.equal(r.refund, 1500);
-  assert.ok(r.warnings.some(w => w.includes('נוער') && w.includes('2019')));
+  assert.ok(!r.warnings.some(w => w.includes('נוער')));
+  const r20 = estimateRefund({ year: 2020, gender: 'm', teen16to18: true, taxableIncome: 70000, taxWithheld: 1500 });
+  assert.equal(r20.creditPoints.total, 3.25);
+  assert.ok(!r20.warnings.some(w => w.includes('נוער')));
   const r22 = estimateRefund({ year: 2022, gender: 'm', teen16to18: true, taxableIncome: 70000, taxWithheld: 1500 });
   assert.ok(!r22.warnings.some(w => w.includes('נוער')));
 });
