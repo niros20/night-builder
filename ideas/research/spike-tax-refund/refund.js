@@ -17,15 +17,23 @@ const BRACKETS = {
   2024: [[84120, .10], [120720, .14], [193800, .20], [269280, .31], [560280, .35], [721560, .47], [Infinity, .50]],
   2025: [[84120, .10], [120720, .14], [193800, .20], [269280, .31], [560280, .35], [721560, .47], [Infinity, .50]],
   2026: [[84120, .10], [120720, .14], [228000, .20], [301200, .31], [560280, .35], [721560, .47], [Infinity, .50]],
+  // 2027 (run 20): same as 2026. The Dec 2024 law froze indexation for 2025-2027
+  // and the March 2026 widening stays. Press only, two sources with the same
+  // monthly table (7,010 / 10,060 / 19,000 / 25,100 / 46,690, surtax above
+  // 721,560 a year): Bizportal 22.12.2026, Moneyplan 1.12.2026; Calcalist
+  // 17.12.2026 confirms 19,000 / 25,100. No official 2027 table read yet.
+  2027: [[84120, .10], [120720, .14], [228000, .20], [301200, .31], [560280, .35], [721560, .47], [Infinity, .50]],
 };
+// Years whose numbers rest on press reports, not on an official table yet.
+const PRESS_ONLY_YEARS = [2027];
 // Value of one credit point per year. 2,904 (242/month) in 2024-2026.
 // 2024 brackets and point value verified in run 4 against the Tax Authority's
 // 2024 annual deductions booklet (gov.il). Above 721,560 the 2024 booklet has
 // 47% + 3% surtax (sec. 121B), which equals the 50% band used here.
 // 2020-2023 (run 19): Kol Zchut "נקודת זיכוי" table; 2020-2022 also in ICPAS
 // tables (219/218/223 a month). 2023 (235 a month) has one source only.
-const POINT_VALUE = { 2020: 2628, 2021: 2616, 2022: 2676, 2023: 2820, 2024: 2904, 2025: 2904, 2026: 2904 };
-const VERIFIED_YEARS = [2020, 2021, 2022, 2023, 2024, 2025, 2026];
+const POINT_VALUE = { 2020: 2628, 2021: 2616, 2022: 2676, 2023: 2820, 2024: 2904, 2025: 2904, 2026: 2904, 2027: 2904 }; // 2027: frozen (Bizportal 22.12.2026, Calcalist 17.12.2026: 'instead of 3,118')
+const VERIFIED_YEARS = [2020, 2021, 2022, 2023, 2024, 2025, 2026, 2027];
 export const SUPPORTED_YEARS = VERIFIED_YEARS;
 // Working-teen point (16-18): seen in the 2022 booklet (boy 16-17 = 3.25,
 // girl = 3.75) and in 2024-2026 sources. For 2020-2021 (run 20): the Tax
@@ -123,6 +131,7 @@ export function estimateRefund(p) {
   const refund = round2(withheld - taxDue);
   const warnings = [];
   if (!VERIFIED_YEARS.includes(year)) warnings.push(`נתוני ${year} לא אומתו מול מקור (הנחה: זהים ל-2025).`);
+  if (PRESS_ONLY_YEARS.includes(year)) warnings.push(`נתוני ${year} לפי כתבות (מדרגות ונקודת זיכוי מוקפאות כמו ב-2026), עוד לא לפי טבלה רשמית של רשות המסים.`);
   if (p.degree && p.degree.endYear && p.degree.endYear < 2014) warnings.push('תואר שהסתיים לפני 2014: הכללים שונים ולא חושבו.');
   if (p.teen16to18 && year < TEEN_POINT_DIRECT_FROM) warnings.push(`נקודת הזיכוי לנוער עובד נספרה. לשנת ${year} אין לנו מקור ישיר, רק דף מ-2019 שכבר מתאר אותה. כדאי לוודא בסימולטור של רשות המסים.`);
   if (Number(p.donations) > 0 && DONATION_MIN[year] === undefined) warnings.push(`לא מצאנו את סכום התרומה המינימלי ל-${year}, ולכן התרומות לא נספרו.`);

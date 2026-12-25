@@ -153,3 +153,13 @@ test('older years warn that soldier/degree rules were checked only for 2024-2026
   const r = estimateRefund({ year: 2021, gender: 'm', taxableIncome: 50000, taxWithheld: 500, soldier: { dischargeYear: 2020, dischargeMonth: 3, serviceMonths: 32 } });
   assert.ok(r.warnings.some(w => w.includes('חייל משוחרר')));
 });
+
+test('2027: frozen = 2026 brackets and 2,904 point, with a press-only warning', () => {
+  const a = estimateRefund({ year: 2027, gender: 'm', taxableIncome: 150000, taxWithheld: 20000 });
+  const b = estimateRefund({ year: 2026, gender: 'm', taxableIncome: 150000, taxWithheld: 20000 });
+  assert.equal(a.taxDue, b.taxDue);
+  assert.equal(a.refund, b.refund);
+  assert.ok(a.warnings.some(w => w.includes('כתבות')));
+  assert.ok(!b.warnings.some(w => w.includes('כתבות')));
+  assert.ok(!a.warnings.some(w => w.includes('לא אומתו')));
+});
