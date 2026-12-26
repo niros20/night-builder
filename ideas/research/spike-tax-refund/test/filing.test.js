@@ -86,3 +86,9 @@ test('extra income without a 106 is still explained', () => {
   assert.ok(r.todo.some(x => x.includes('1301')));
   assert.ok(r.headline.includes('עוד אין'));
 });
+
+test('run 21: docsFor135 lists the reserve certificate from 30 days', async () => {
+  const { docsFor135 } = await import('../filing.js');
+  assert.ok(docsFor135({ reserveDays: 30 }).some(d => d.includes('מילואים')));
+  assert.ok(!docsFor135({ reserveDays: 29 }).some(d => d.includes('מילואים')));
+});

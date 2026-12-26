@@ -12,7 +12,7 @@
 ```bash
 cd ideas/research/spike-tax-refund
 npm install                      # רק pdfjs-dist, לקריאת 106 (לא חובה)
-node --test                      # 115 בדיקות
+node --test                      # 116 בדיקות
 python3 -m http.server 8765      # ואז לפתוח http://localhost:8765
 ```
 (צריך שרת מקומי כי הדף טוען את `refund.js` כמודול.)

@@ -84,7 +84,7 @@ export function nextSteps(a) {
 
 // Combine everything into one ordered result: money first, then problems,
 // then things to know, then what to do now.
-// input = { today, profile: { gender, birthDate?, age?, teen16to18?, soldier?, degree? },
+// input = { today, profile: { gender, birthDate?, age?, teen16to18?, soldier?, degree?, reserveDays? },
 //           extra?: string[] (keys of EXTRA_INCOME: income besides the salary),
 //           slip?: checkPayslip input, refund?: { year, taxableIncome, taxWithheld, donations? },
 //           slipsAnnual?: annualFromSlips input + year }
@@ -130,9 +130,9 @@ export function buildResult(input) {
     if (!CALC_YEARS.includes(year)) {
       know.push(`למחשבון יש נתונים רק ל-${CALC_YEARS[0]}–${CALC_YEARS[CALC_YEARS.length - 1]}. על ${year} אפשר לבדוק בסימולטור של רשות המסים.`);
     } else {
-      refundResult = estimateRefund({ year, gender: p.gender, teen16to18: teen, soldier: p.soldier, degree: p.degree, ...refundInput });
+      refundResult = estimateRefund({ year, gender: p.gender, teen16to18: teen, soldier: p.soldier, degree: p.degree, reserveDays: p.reserveDays, ...refundInput });
       if (teenAge === 'maybe') {
-        const more = round2(estimateRefund({ year, gender: p.gender, teen16to18: true, soldier: p.soldier, degree: p.degree, ...refundInput }).refund - refundResult.refund);
+        const more = round2(estimateRefund({ year, gender: p.gender, teen16to18: true, soldier: p.soldier, degree: p.degree, reserveDays: p.reserveDays, ...refundInput }).refund - refundResult.refund);
         if (more >= 1) know.push(`ב-${year} מלאו לך 16 או 18. יש נקודת זיכוי לנוער, והמקור לא אומר איך סופרים אותה בשנה כזאת. לא ספרנו אותה; אם היא מגיעה לך, ההחזר יכול להיות גבוה בעד ${shekel(more)}.`);
       }
       if (route.form === '1301' && (input.extra || []).length) {
@@ -160,7 +160,7 @@ export function buildResult(input) {
         todo.push('להוריד את כל טופסי 106 של השנה מהאזור האישי באתר רשות המסים (או לבקש מהמעסיק).');
         todo.push('להגיש בקשה להחזר (טופס 135) באתר רשות המסים. זה חינם ואפשר לבד; לא צריך לשלם לחברה על זה.');
         links.add('form135');
-        docs = docsFor135({ soldier: p.soldier, degree: p.degree, donations: refundInput.donations });
+        docs = docsFor135({ soldier: p.soldier, degree: p.degree, reserveDays: p.reserveDays, donations: refundInput.donations });
         know.push('טופס 135 הוא בקשה להחזר, לא דוח שנתי: הוא למי שלא חייב בדוח. מי שהייתה לו גם הכנסה מעסק או מחו"ל צריך טופס אחר (1301).');
       }
     }
