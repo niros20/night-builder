@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { bracketTax, soldierPointsForYear, estimateRefund, degreePointsForYear, donationCredit } from '../refund.js';
+import { bracketTax, soldierPointsForYear, estimateRefund, degreePointsForYear, donationCredit, reservePointsForYear } from '../refund.js';
 
 test('brackets 2025: first band only', () => {
   assert.equal(bracketTax(60000, 2025), 6000);
@@ -163,3 +163,36 @@ test('2027: frozen = 2026 brackets and 2,904 point, with a press-only warning', 
   assert.ok(!b.warnings.some(w => w.includes('כתבות')));
   assert.ok(!a.warnings.some(w => w.includes('לא אומתו')));
 });
+
+// Run 21: combat reserve points (sec. 39B, tax years 2026-2027 only).
+test('reserve points: full 15-row table from the sources', () => {
+  const rows = [[29, 0], [30, .5], [39, .5], [40, .75], [49, .75], [50, 1], [54, 1], [55, 1.25], [60, 1.5],
+    [65, 1.75], [70, 2], [75, 2.25], [80, 2.5], [85, 2.75], [90, 3], [95, 3.25], [100, 3.5], [105, 3.75],
+    [109, 3.75], [110, 4], [200, 4]];
+  for (const [d, pts] of rows) assert.equal(reservePointsForYear(d, 2026), pts, `${d} days`);
+});
+
+test('reserve points only in tax years 2026 and 2027', () => {
+  assert.equal(reservePointsForYear(80, 2025), 0);
+  assert.equal(reservePointsForYear(80, 2027), 2.5);
+  assert.equal(reservePointsForYear(80, 2028), 0);
+});
+
+test('reserve points lower the tax: 2026, 120,000 income, 60 days in 2025', () => {
+  const base = { year: 2026, gender: 'm', taxableIncome: 120000, taxWithheld: 8000 };
+  const a = estimateRefund(base);
+  const b = estimateRefund({ ...base, reserveDays: 60 });
+  // 1.5 points × 2,904 = 4,356 less tax
+  assert.equal(Math.round(a.taxDue - b.taxDue), 4356);
+  assert.ok(b.creditPoints.parts.some(x => x.label.includes('מילואים')));
+  assert.ok(b.warnings.some(w => w.includes('טופס 135')));
+});
+
+test('reserve days in a year without the benefit warn and do not count', () => {
+  const r = estimateRefund({ year: 2025, gender: 'm', taxableIncome: 100000, taxWithheld: 5000, reserveDays: 90 });
+  assert.ok(!r.creditPoints.parts.some(x => x.label.includes('מילואים')));
+  assert.ok(r.warnings.some(w => w.includes('רק בשנות המס 2026–2027')));
+  const s = estimateRefund({ year: 2026, gender: 'm', taxableIncome: 100000, taxWithheld: 5000, reserveDays: 20 });
+  assert.ok(s.warnings.some(w => w.includes('פחות מ-30')));
+});
+

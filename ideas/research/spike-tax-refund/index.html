@@ -75,6 +75,8 @@
       </div>
       <label class="check"><input type="checkbox" id="ddef"> (סיום 2014–2022) בחרתי לדחות את הנקודה בשנה</label>
     </div>
+    <label for="res">ימי מילואים כלוחם/ת בשנה שלפני <span class="hint">(רק לשנות המס 2026–2027, לפי האישור מצה"ל; אפשר להשאיר ריק)</span></label>
+    <input id="res" type="number" min="0" max="366" inputmode="numeric" placeholder="0">
     <label for="don">תרומות למוסד מוכר (סעיף 46) בשנה <span class="hint">(רק עם קבלה. אפשר להשאיר ריק)</span></label>
     <input id="don" type="number" min="0" step="any" inputmode="numeric" placeholder="0">
     <label for="pens">הפקדה שלך לפנסיה <span class="hint">(טופס 106, שדה 045 או 086; לא משנה את ההערכה, רק לטבלת טופס 135)</span></label>
@@ -118,7 +120,7 @@
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   function table135(p) {
     const q = { salary: p.taxableIncome, taxWithheld: p.taxWithheld, pension: Number($('pens').value) || 0, donations: p.donations,
-      soldier: p.soldier, degree: p.degree };
+      soldier: p.soldier, degree: p.degree, reserveDays: p.reserveDays };
     const rows = form135Rows(q).map(r => `<tr><td><b>${esc(r.code)}</b></td><td>${esc(r.label)}<br><span class="hint">${esc(r.from)}</span></td><td>${typeof r.value === 'number' && r.value > 999 ? r.value.toLocaleString('he-IL') : esc(r.value)}</td></tr>`).join('');
     return `<h3>תעתיק לטופס 135 (שנת ${p.year})</h3>
       <table><tr><td><b>שדה</b></td><td><b>מה</b></td><td><b>מה לכתוב</b></td></tr>${rows}</table>
@@ -137,6 +139,7 @@
       degree: $('hasDegree').checked ? {
         endYear: Number($('de').value), studyYears: Number($('ds').value) || 3, deferred: $('ddef').checked } : null,
       donations: Number($('don').value) || 0,
+      reserveDays: Number($('res').value) || 0,
     };
     if (!(p.taxWithheld > 0)) {
       $('out').hidden = false;

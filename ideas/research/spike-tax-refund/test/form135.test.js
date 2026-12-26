@@ -20,3 +20,9 @@ test('form 135 rows: minimal filer has resident, wages, tax and bank only', () =
   const codes = form135Rows({ salary: 30000, taxWithheld: 900 }).map(r => r.code);
   assert.deepEqual(codes, ['020', '158', '042', '—']);
 });
+
+test('run 21: reserve certificate listed only from 30 days', async () => {
+  const { attachments } = await import('../form135.js');
+  assert.ok(attachments({ reserveDays: 45 }).some(a => a.includes('מילואים')));
+  assert.ok(!attachments({ reserveDays: 10 }).some(a => a.includes('מילואים')));
+});

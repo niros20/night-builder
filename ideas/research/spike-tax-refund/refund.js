@@ -102,6 +102,24 @@ export function donationCredit(donations, income, year) {
   return round2(Math.min(d, income * DONATION_CAP_SHARE) * DONATION_RATE);
 }
 
+// Combat reserve service (sec. 39B, amendment 283, temporary order for tax
+// years 2026-2027 only). Points in tax year Y by combat reserve days served in
+// Y-1, per the IDF certificate: 30-39 = 0.5, 40-49 = 0.75, 50-54 = 1, then
+// +0.25 for every 5 more days, up to 4 points at 110+. Run 21. Same 15-row
+// table in three secondary sources (timewatch.co.il 22.1.2026, citing the Tax
+// Authority notice of 18.12.2025; tax-refunds.co.il 1.11.2026; eycpa.co.il
+// 4.11.2026, abridged); shemesh.co.il 21.1.2026 gives the same rule. The Tax
+// Authority page (gov.il pa181225-1) did not render, so not read directly.
+// From 2028 the floor reportedly drops to 20 days with a new scale: not coded.
+export const RESERVE_YEARS = [2026, 2027];
+export function reservePointsForYear(days, year) {
+  const d = Math.floor(Number(days) || 0);
+  if (!RESERVE_YEARS.includes(year) || d < 30) return 0;
+  if (d < 40) return 0.5;
+  if (d < 50) return 0.75;
+  return Math.min(4, 1 + Math.floor((d - 50) / 5) * 0.25);
+}
+
 export function creditPoints(p, year) {
   const parts = [{ label: 'תושב/ת ישראל', points: 2.25 }];
   if (p.gender === 'f') parts.push({ label: 'אישה', points: 0.5 });
@@ -112,12 +130,15 @@ export function creditPoints(p, year) {
   if (sp > 0) parts.push({ label: 'חייל/ת משוחרר/ת', points: sp });
   const dp = degreePointsForYear(p.degree, year);
   if (dp > 0) parts.push({ label: 'תואר ראשון', points: dp });
+  const rp = reservePointsForYear(p.reserveDays, year);
+  if (rp > 0) parts.push({ label: `מילואים כלוחם/ת (${Math.floor(p.reserveDays)} ימים ב-${year - 1})`, points: rp });
   const total = round2(parts.reduce((s, x) => s + x.points, 0));
   return { parts, total };
 }
 
 // p = { year, gender: 'm'|'f', taxableIncome, taxWithheld, teen16to18?, soldier?,
-//       degree?: { endYear, studyYears, deferred }, donations? }
+//       degree?: { endYear, studyYears, deferred }, donations?,
+//       reserveDays?: combat reserve days in the year BEFORE p.year (IDF certificate) }
 // taxableIncome / taxWithheld: annual totals summed over all Form 106s of that year.
 export function estimateRefund(p) {
   const year = Number(p.year);
@@ -137,6 +158,10 @@ export function estimateRefund(p) {
   if (Number(p.donations) > 0 && DONATION_MIN[year] === undefined) warnings.push(`לא מצאנו את סכום התרומה המינימלי ל-${year}, ולכן התרומות לא נספרו.`);
   else if (Number(p.donations) > 0 && donation === 0) warnings.push(`תרומות עד ${DONATION_MIN[year]} ₪ בשנה לא מזכות.`);
   if (year < 2024 && (p.soldier || p.degree)) warnings.push(`כללי חייל משוחרר ותואר ראשון נבדקו במקורות של 2024–2026. ב-${year} הם יכלו להיות שונים.`);
+  const rd = Number(p.reserveDays) || 0;
+  if (rd > 0 && !RESERVE_YEARS.includes(year)) warnings.push(`נקודות זיכוי על מילואים כלוחם קיימות רק בשנות המס 2026–2027 (לפי ימי השירות בשנה שלפני). ב-${year} הן לא נספרו.`);
+  else if (rd > 0 && rd < 30) warnings.push(`פחות מ-30 ימי מילואים כלוחם ב-${year - 1} לא מזכים בנקודות ב-${year}.`);
+  else if (rd >= 30) warnings.push(`נקודות המילואים נספרו לפי טבלה שמופיעה בשלושה אתרים (לא קראנו את ההודעה של רשות המסים ישירות). צריך אישור מצה"ל על ימי שירות כלוחם ב-${year - 1}; אם לא נתת אותו למעסיק בטופס 101, מבקשים את הנקודות בבקשת החזר (טופס 135).`);
   if (Number(p.donations) > 0) warnings.push('תרומה מזכה רק למוסד עם אישור לפי סעיף 46, ורק עם קבלה.');
   warnings.push('הערכה בלבד. לא כוללת זיכויים נוספים (הפקדה עצמאית לפנסיה, ילדים, יישוב מזכה, עולה חדש). לאמת בסימולטור של רשות המסים לפני הגשה.');
   return {
