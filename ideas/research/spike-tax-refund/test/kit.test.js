@@ -146,6 +146,7 @@ test('run 22: reserve to-dos by timing (Dec 2026)', async () => {
   assert.ok(t.todo.some(x => x.includes('ב-2026') && x.includes('טופס 101') && x.includes('2027')));
   const none = reserveTodos({ reserveByYear: { 2025: 0, 2026: 0 } }, '2026-12-27');
   assert.equal(none.todo.length + none.know.length, 0);
+  assert.ok(t.know.some(x => x.includes('ביטוח לאומי') && x.includes('עובדים יומיים')));
   const few = reserveTodos({ reserveByYear: { 2025: 20 } }, '2026-12-27');
   assert.equal(few.todo.length, 0);
   assert.ok(few.know.some(x => x.includes('30')));

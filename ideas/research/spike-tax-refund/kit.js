@@ -95,6 +95,12 @@ export function reserveTodos(profile, today) {
     else if (taxYear === cur) todo.push(`עשית ${d} ימי מילואים כלוחם/ת ב-${served}: אם עוד לא נתת למעסיק את האישור מצה"ל, תן עכשיו. מה שלא קיבלת בתלוש ב-${taxYear} אפשר לבקש בבקשת החזר על ${taxYear} מינואר ${taxYear + 1}.`);
     else todo.push(`עשית ${d} ימי מילואים כלוחם/ת ב-${served}: אם הנקודות לא הופיעו בתלושים של ${taxYear}, אפשר לבקש אותן בבקשת החזר על ${taxYear} (טופס 135) עם האישור מצה"ל.`);
   }
+  // Run 22 (btl.gov.il "ניכויים מתשלום התגמול" + "תשלום התגמול לפי סוגי זכאים",
+  // from 1.1.2026): NI pays directly to students, non-workers, self-employed,
+  // hourly workers and daily workers under 75 days, and withholds income tax by
+  // the daily-workers table; it does not say credit points are applied. The
+  // refund claim itself is from one refund company only (taxes-refund.co.il).
+  if (Object.values(by).some(x => Number(x) > 0)) know.push('אם ביטוח לאומי שילם לך את תגמול המילואים ישירות (סטודנט/ית, לא עבדת לפני, עצמאי/ת, עובד/ת שעתי/ת), הוא ניכה ממנו מס לפי לוח של עובדים יומיים, ולא כתוב שהוא מתחשב בנקודות הזיכוי שלך. בשנה עם הכנסה נמוכה זה יכול להיות מקור להחזר מס. כדי לבדוק: להוסיף את התגמול ואת המס שנוכה ממנו לסכומים של טופס 106 (את הסכומים יש אצל ביטוח לאומי; לא בדקנו איזה אישור בדיוק).');
   if (Object.values(by).some(x => Number(x) > 0 && Number(x) < 30)) know.push('נקודות על מילואים כלוחם בשנות המס 2026–2027 מתחילות מ-30 ימים בשנה שלפני. מ-2028 הסף יורד ל-20 ימים (לפי חוזר רשות המסים).');
   return { todo, know };
 }
