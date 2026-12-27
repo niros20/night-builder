@@ -118,3 +118,43 @@ test('legal slip, no refund -> calm headline, no problems', () => {
   assert.equal(r.problems.length, 0);
   assert.ok(r.headline.includes('לא מצאנו'));
 });
+
+// Run 22: combat reserve days per calendar year in the phone flow.
+test('run 22: reserve days are taken from the year before the tax year', async () => {
+  const { reserveDaysFor } = await import('../kit.js');
+  const p = { reserveByYear: { 2025: 60, 2026: 12 } };
+  assert.equal(reserveDaysFor(p, 2026), 60);
+  assert.equal(reserveDaysFor(p, 2027), 12);
+  assert.equal(reserveDaysFor({ reserveDays: 45 }, 2026), 45);
+  assert.equal(reserveDaysFor({ reserveByYear: { 2025: 0 }, reserveDays: 45 }, 2026), 0);
+});
+
+test('run 22: 2026 forecast counts 2025 reserve days, 2025 refund does not', async () => {
+  const { buildResult } = await import('../kit.js');
+  const profile = { gender: 'm', reserveByYear: { 2025: 60, 2026: 0 } };
+  const r26 = buildResult({ today: '2026-12-27', profile, refund: { year: 2026, taxableIncome: 120000, taxWithheld: 8000 } });
+  assert.ok(r26.refund.creditPoints.parts.some(x => x.label.includes('מילואים')));
+  const r25 = buildResult({ today: '2026-12-27', profile, refund: { year: 2025, taxableIncome: 120000, taxWithheld: 8000 } });
+  assert.ok(!r25.refund.creditPoints.parts.some(x => x.label.includes('מילואים')));
+  assert.ok(!r25.know.some(k => k.includes('רק בשנות המס 2026–2027')), 'no false "year without benefit" warning');
+});
+
+test('run 22: reserve to-dos by timing (Dec 2026)', async () => {
+  const { reserveTodos } = await import('../kit.js');
+  const t = reserveTodos({ reserveByYear: { 2025: 60, 2026: 35 } }, '2026-12-27');
+  assert.ok(t.todo.some(x => x.includes('ב-2025') && x.includes('מינואר 2027')));
+  assert.ok(t.todo.some(x => x.includes('ב-2026') && x.includes('טופס 101') && x.includes('2027')));
+  const none = reserveTodos({ reserveByYear: { 2025: 0, 2026: 0 } }, '2026-12-27');
+  assert.equal(none.todo.length + none.know.length, 0);
+  const few = reserveTodos({ reserveByYear: { 2025: 20 } }, '2026-12-27');
+  assert.equal(few.todo.length, 0);
+  assert.ok(few.know.some(x => x.includes('30')));
+  // 2027 days would be tax year 2028: outside the temporary order, no to-do.
+  assert.equal(reserveTodos({ reserveByYear: { 2027: 90 } }, '2027-06-01').todo.length, 0);
+});
+
+test('run 22: in 2028, 2026 days give a refund to-do for tax year 2027', async () => {
+  const { reserveTodos } = await import('../kit.js');
+  const t = reserveTodos({ reserveByYear: { 2026: 50 } }, '2028-02-01');
+  assert.ok(t.todo.some(x => x.includes('טופס 135') && x.includes('2027')));
+});

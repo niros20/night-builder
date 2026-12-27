@@ -56,6 +56,14 @@
       <div><label class="f" for="gender">מין <span class="hint">משפיע על נקודות זיכוי</span></label>
         <select id="gender"><option value="m">זכר</option><option value="f">נקבה</option></select></div>
     </div>
+    <details class="reserve" style="margin-top:12px">
+      <summary>עשית מילואים כלוחם/ת ב-2025 או ב-2026? <span class="hint">לא חובה</span></summary>
+      <p class="hint">מ-30 ימים בשנה מקבלים נקודות זיכוי בשנה שאחריה (שנות המס 2026–2027), לפי אישור מצה"ל.</p>
+      <div class="row">
+        <div><label class="f" for="res2025">ימים ב-2025</label><input id="res2025" type="number" inputmode="numeric" min="0" max="366" placeholder="0"></div>
+        <div><label class="f" for="res2026">ימים ב-2026</label><input id="res2026" type="number" inputmode="numeric" min="0" max="366" placeholder="0"></div>
+      </div>
+    </details>
     <h2 style="margin-top:16px">מה יש לך ביד?</h2>
     <div class="choices">
       <label class="choice"><input type="checkbox" name="has" value="slip"> תלוש שכר של חודש אחד לפחות</label>
@@ -171,7 +179,8 @@
   });
 
   function render() {
-    const profile = { gender: $('gender').value, birthDate: $('birth').value };
+    const profile = { gender: $('gender').value, birthDate: $('birth').value,
+      reserveByYear: { 2025: num('res2025') || 0, 2026: num('res2026') || 0 } };
     const extra = [...document.querySelectorAll('input[name=extra]:checked')].map(x => x.value);
     const input = { today: TODAY, profile, extra };
     if (steps.includes('payslip') && num('hours') > 0) {

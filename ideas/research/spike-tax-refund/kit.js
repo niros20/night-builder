@@ -15,7 +15,7 @@
 // - Processing time: the official page gives none. Bizportal and one secondary
 //   site give different statutory rules, so the kit shows no promise of a date.
 
-import { estimateRefund, SUPPORTED_YEARS } from './refund.js';
+import { estimateRefund, SUPPORTED_YEARS, RESERVE_YEARS } from './refund.js';
 import { checkPayslip } from './payslip.js';
 import { filingRoute, teenPoint, docsFor135, FILING_SOURCES } from './filing.js';
 
@@ -69,6 +69,36 @@ export function annualFromSlips({ months, monthlyTaxable, monthlyGross, monthlyT
   return { taxableIncome: round2(base * m), taxWithheld: round2((Number(monthlyTax) || 0) * m), months: m, warnings };
 }
 
+// Combat reserve days for a tax year: the days served in the year BEFORE it.
+// profile.reserveByYear = { 2025: 60, 2026: 12 } (days served in that calendar
+// year, from the phone flow), or the older single field profile.reserveDays
+// (already "the year before"). Run 22.
+export function reserveDaysFor(profile, taxYear) {
+  const by = profile?.reserveByYear;
+  if (by && by[taxYear - 1] !== undefined) return Number(by[taxYear - 1]) || 0;
+  return Number(profile?.reserveDays) || 0;
+}
+
+// Reserve-specific to-dos that do not depend on a refund calculation.
+// Rule (sec. 39B temporary order; Tax Authority circular to employers
+// 16.12.2025): days in year Y-1 give points in tax year Y for Y = 2026, 2027,
+// only by the IDF certificate; the employer gives them via Form 101 (part ח,
+// sec. 16). From 2028 a permanent table starts at 20 days (not coded).
+export function reserveTodos(profile, today) {
+  const by = profile?.reserveByYear || {};
+  const cur = Number(String(today).slice(0, 4));
+  const todo = [], know = [];
+  for (const [served, days] of Object.entries(by)) {
+    const d = Number(days) || 0, taxYear = Number(served) + 1;
+    if (d < 30 || !RESERVE_YEARS.includes(taxYear)) continue;
+    if (taxYear > cur) todo.push(`עשית ${d} ימי מילואים כלוחם/ת ב-${served}: לבקש מצה"ל "אישור על שירות מילואים לעניין סעיף 39ב" ולתת אותו למעסיק עם טופס 101 (חלק ח', סעיף 16), כדי שנקודות הזיכוי ירדו מהמס כבר בתלוש של ${taxYear}.`);
+    else if (taxYear === cur) todo.push(`עשית ${d} ימי מילואים כלוחם/ת ב-${served}: אם עוד לא נתת למעסיק את האישור מצה"ל, תן עכשיו. מה שלא קיבלת בתלוש ב-${taxYear} אפשר לבקש בבקשת החזר על ${taxYear} מינואר ${taxYear + 1}.`);
+    else todo.push(`עשית ${d} ימי מילואים כלוחם/ת ב-${served}: אם הנקודות לא הופיעו בתלושים של ${taxYear}, אפשר לבקש אותן בבקשת החזר על ${taxYear} (טופס 135) עם האישור מצה"ל.`);
+  }
+  if (Object.values(by).some(x => Number(x) > 0 && Number(x) < 30)) know.push('נקודות על מילואים כלוחם בשנות המס 2026–2027 מתחילות מ-30 ימים בשנה שלפני. מ-2028 הסף יורד ל-20 ימים (לפי חוזר רשות המסים).');
+  return { todo, know };
+}
+
 // Which question comes next, from what the user has said so far.
 // a = { worked: 'yes'|'no'|'notsure', has: Set|array of 'slip'|'106'|'nothing', year? }
 export function nextSteps(a) {
@@ -84,7 +114,7 @@ export function nextSteps(a) {
 
 // Combine everything into one ordered result: money first, then problems,
 // then things to know, then what to do now.
-// input = { today, profile: { gender, birthDate?, age?, teen16to18?, soldier?, degree?, reserveDays? },
+// input = { today, profile: { gender, birthDate?, age?, teen16to18?, soldier?, degree?, reserveDays?, reserveByYear? },
 //           extra?: string[] (keys of EXTRA_INCOME: income besides the salary),
 //           slip?: checkPayslip input, refund?: { year, taxableIncome, taxWithheld, donations? },
 //           slipsAnnual?: annualFromSlips input + year }
@@ -126,13 +156,14 @@ export function buildResult(input) {
     // Age in the tax year, not today: a birth date beats the manual flag.
     const teenAge = p.birthDate ? teenPoint(p.birthDate, year) : (p.teen16to18 ? 'yes' : 'no');
     const teen = teenAge === 'yes';
+    const reserveDays = reserveDaysFor(p, year);
     route = filingRoute({ year, taxableIncome: refundInput.taxableIncome, birthDate: p.birthDate, extra: input.extra });
     if (!CALC_YEARS.includes(year)) {
       know.push(`למחשבון יש נתונים רק ל-${CALC_YEARS[0]}–${CALC_YEARS[CALC_YEARS.length - 1]}. על ${year} אפשר לבדוק בסימולטור של רשות המסים.`);
     } else {
-      refundResult = estimateRefund({ year, gender: p.gender, teen16to18: teen, soldier: p.soldier, degree: p.degree, reserveDays: p.reserveDays, ...refundInput });
+      refundResult = estimateRefund({ year, gender: p.gender, teen16to18: teen, soldier: p.soldier, degree: p.degree, reserveDays, ...refundInput });
       if (teenAge === 'maybe') {
-        const more = round2(estimateRefund({ year, gender: p.gender, teen16to18: true, soldier: p.soldier, degree: p.degree, reserveDays: p.reserveDays, ...refundInput }).refund - refundResult.refund);
+        const more = round2(estimateRefund({ year, gender: p.gender, teen16to18: true, soldier: p.soldier, degree: p.degree, reserveDays, ...refundInput }).refund - refundResult.refund);
         if (more >= 1) know.push(`ב-${year} מלאו לך 16 או 18. יש נקודת זיכוי לנוער, והמקור לא אומר איך סופרים אותה בשנה כזאת. לא ספרנו אותה; אם היא מגיעה לך, ההחזר יכול להיות גבוה בעד ${shekel(more)}.`);
       }
       if (route.form === '1301' && (input.extra || []).length) {
@@ -160,11 +191,14 @@ export function buildResult(input) {
         todo.push('להוריד את כל טופסי 106 של השנה מהאזור האישי באתר רשות המסים (או לבקש מהמעסיק).');
         todo.push('להגיש בקשה להחזר (טופס 135) באתר רשות המסים. זה חינם ואפשר לבד; לא צריך לשלם לחברה על זה.');
         links.add('form135');
-        docs = docsFor135({ soldier: p.soldier, degree: p.degree, reserveDays: p.reserveDays, donations: refundInput.donations });
+        docs = docsFor135({ soldier: p.soldier, degree: p.degree, reserveDays, donations: refundInput.donations });
         know.push('טופס 135 הוא בקשה להחזר, לא דוח שנתי: הוא למי שלא חייב בדוח. מי שהייתה לו גם הכנסה מעסק או מחו"ל צריך טופס אחר (1301).');
       }
     }
   }
+
+  const rt = reserveTodos(input.profile, today);
+  todo.push(...rt.todo); know.push(...rt.know);
 
   const extra = input.extra || [];
   if (!refundInput && extra.length) {
