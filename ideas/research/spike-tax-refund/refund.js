@@ -103,14 +103,17 @@ export function donationCredit(donations, income, year) {
 }
 
 // Combat reserve service (sec. 39B, amendment 283, temporary order for tax
-// years 2026-2027 only). Points in tax year Y by combat reserve days served in
+// years 2026-2027). Points in tax year Y by combat reserve days served in
 // Y-1, per the IDF certificate: 30-39 = 0.5, 40-49 = 0.75, 50-54 = 1, then
-// +0.25 for every 5 more days, up to 4 points at 110+. Run 21. Same 15-row
-// table in three secondary sources (timewatch.co.il 22.1.2026, citing the Tax
-// Authority notice of 18.12.2025; tax-refunds.co.il 1.11.2026; eycpa.co.il
-// 4.11.2026, abridged); shemesh.co.il 21.1.2026 gives the same rule. The Tax
-// Authority page (gov.il pa181225-1) did not render, so not read directly.
-// From 2028 the floor reportedly drops to 20 days with a new scale: not coded.
+// +0.25 for every 5 more days, up to 4 points at 110+.
+// Official since run 22: the law itself (Sefer HaChukim 3461, 23.11.2025,
+// fs.knesset.gov.il 25_lsr_9914119, sec. 2 = temporary order 1.1.2026-31.12.2027)
+// and the Tax Authority circular to employers of 16.12.2025 (ref. 2025-001368,
+// gov.il employers-info161225-1), same 15-row table; benefit only "בהתאם
+// לאישור" from the IDF; Form 101 part ח sec. 16 for the employer route.
+// Run 21 had it from three secondary sites only.
+// From tax year 2028 (permanent rule, same circular): 20-24 = 0.75, +0.25 per
+// 5 days, 4 at 85+. Not coded: 2028 is not a year the calculator offers yet.
 export const RESERVE_YEARS = [2026, 2027];
 export function reservePointsForYear(days, year) {
   const d = Math.floor(Number(days) || 0);
@@ -161,7 +164,7 @@ export function estimateRefund(p) {
   const rd = Number(p.reserveDays) || 0;
   if (rd > 0 && !RESERVE_YEARS.includes(year)) warnings.push(`נקודות זיכוי על מילואים כלוחם קיימות רק בשנות המס 2026–2027 (לפי ימי השירות בשנה שלפני). ב-${year} הן לא נספרו.`);
   else if (rd > 0 && rd < 30) warnings.push(`פחות מ-30 ימי מילואים כלוחם ב-${year - 1} לא מזכים בנקודות ב-${year}.`);
-  else if (rd >= 30) warnings.push(`נקודות המילואים נספרו לפי טבלה שמופיעה בשלושה אתרים (לא קראנו את ההודעה של רשות המסים ישירות). צריך אישור מצה"ל על ימי שירות כלוחם ב-${year - 1}; אם לא נתת אותו למעסיק בטופס 101, מבקשים את הנקודות בבקשת החזר (טופס 135).`);
+  else if (rd >= 30) warnings.push(`נקודות המילואים נספרו לפי הטבלה בחוק (סעיף 39ב, הוראת שעה ל-2026–2027) ובחוזר רשות המסים למעסיקים מ-16.12.2025. הנקודות ניתנות רק לפי אישור מצה"ל על ימי שירות כלוחם ב-${year - 1} ("אישור על שירות מילואים לעניין סעיף 39ב"). אם לא נתת אותו למעסיק בטופס 101, אפשר לבקש את הנקודות בבקשת החזר (טופס 135); את זה בדקנו רק באתרים, לא בחוזר.`);
   if (Number(p.donations) > 0) warnings.push('תרומה מזכה רק למוסד עם אישור לפי סעיף 46, ורק עם קבלה.');
   warnings.push('הערכה בלבד. לא כוללת זיכויים נוספים (הפקדה עצמאית לפנסיה, ילדים, יישוב מזכה, עולה חדש). לאמת בסימולטור של רשות המסים לפני הגשה.');
   return {

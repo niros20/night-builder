@@ -196,3 +196,10 @@ test('reserve days in a year without the benefit warn and do not count', () => {
   assert.ok(s.warnings.some(w => w.includes('פחות מ-30')));
 });
 
+
+// Run 22: the table is now from the law and the Tax Authority circular.
+test('reserve warning cites the law and the circular, not "three sites"', () => {
+  const r = estimateRefund({ year: 2026, gender: 'm', taxableIncome: 100000, taxWithheld: 5000, reserveDays: 45 });
+  assert.ok(r.warnings.some(w => w.includes('בחוק') && w.includes('16.12.2025')));
+  assert.ok(!r.warnings.some(w => w.includes('שלושה אתרים')));
+});
