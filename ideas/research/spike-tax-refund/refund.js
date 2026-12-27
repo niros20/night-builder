@@ -70,6 +70,9 @@ export function bracketTax(income, year) {
 }
 
 // Discharged-soldier points: for 36 months starting the month after discharge.
+// Run 22: men 23 / women 22 months for 2 points, 36 months after discharge,
+// confirmed in the Tax Authority leaflet for discharged soldiers 2026 (gov.il
+// Guides_misim-alon-2026-toda-lahyal.pdf, "data current for 2026").
 // Men: >=23 months service -> 2 points, 12-22 -> 1. Women: >=22 -> 2, 12-21 -> 1.
 // (National service: 24 -> 2, 12 -> 1.) Prorated by eligible months in the year.
 export function soldierPointsForYear({ dischargeYear, dischargeMonth, serviceMonths, gender, national = false }, year) {
@@ -115,7 +118,10 @@ export function donationCredit(donations, income, year) {
 // and the Tax Authority circular to employers of 16.12.2025 (ref. 2025-001368,
 // gov.il employers-info161225-1), same 15-row table; benefit only "בהתאם
 // לאישור" from the IDF; Form 101 part ח sec. 16 for the employer route.
-// Run 21 had it from three secondary sites only.
+// Run 21 had it from three secondary sites only. Kol Zchut (updated 7.1.2026):
+// certificate from the IDF reserve hotline 1111 ext. 4; employees via Form 101,
+// otherwise a refund request after the year; points count against all taxable
+// income, not only salary.
 // From tax year 2028 (permanent rule, same circular): 20-24 = 0.75, +0.25 per
 // 5 days, 4 at 85+. Not coded: 2028 is not a year the calculator offers yet.
 export const RESERVE_YEARS = [2026, 2027];
@@ -168,7 +174,7 @@ export function estimateRefund(p) {
   const rd = Number(p.reserveDays) || 0;
   if (rd > 0 && !RESERVE_YEARS.includes(year)) warnings.push(`נקודות זיכוי על מילואים כלוחם קיימות רק בשנות המס 2026–2027 (לפי ימי השירות בשנה שלפני). ב-${year} הן לא נספרו.`);
   else if (rd > 0 && rd < 30) warnings.push(`פחות מ-30 ימי מילואים כלוחם ב-${year - 1} לא מזכים בנקודות ב-${year}.`);
-  else if (rd >= 30) warnings.push(`נקודות המילואים נספרו לפי הטבלה בחוק (סעיף 39ב, הוראת שעה ל-2026–2027) ובחוזר רשות המסים למעסיקים מ-16.12.2025. הנקודות ניתנות רק לפי אישור מצה"ל על ימי שירות כלוחם ב-${year - 1} ("אישור על שירות מילואים לעניין סעיף 39ב"). אם לא נתת אותו למעסיק בטופס 101, אפשר לבקש את הנקודות בבקשת החזר (טופס 135); את זה בדקנו רק באתרים, לא בחוזר.`);
+  else if (rd >= 30) warnings.push(`נקודות המילואים נספרו לפי הטבלה בחוק (סעיף 39ב, הוראת שעה ל-2026–2027) ובחוזר רשות המסים למעסיקים מ-16.12.2025. הנקודות ניתנות רק לפי אישור מצה"ל על ימי שירות כלוחם ב-${year - 1} ("אישור על שירות מילואים לעניין סעיף 39ב"). את האישור מבקשים ממוקד המילואים (1111, שלוחה 4, לפי כל-זכות). אם לא נתת אותו למעסיק בטופס 101, מבקשים את הנקודות בבקשת החזר (טופס 135) אחרי סוף השנה (כל-זכות). בדוגמת האישור שבחוזר כתוב שמספר הימים "אינו סופי ועשוי להשתנות", אז כדאי לוודא שיש אישור מעודכן.`);
   if (Number(p.donations) > 0) warnings.push('תרומה מזכה רק למוסד עם אישור לפי סעיף 46, ורק עם קבלה.');
   warnings.push('הערכה בלבד. לא כוללת זיכויים נוספים (הפקדה עצמאית לפנסיה, ילדים, יישוב מזכה, עולה חדש). לאמת בסימולטור של רשות המסים לפני הגשה.');
   return {
