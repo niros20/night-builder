@@ -159,3 +159,30 @@ test('run 22: in 2028, 2026 days give a refund to-do for tax year 2027', async (
   const t = reserveTodos({ reserveByYear: { 2026: 50 } }, '2028-02-01');
   assert.ok(t.todo.some(x => x.includes('טופס 135') && x.includes('2027')));
 });
+
+test('run 22: NI reserve pay alone gives a refund estimate (student, 60 days in 2025)', async () => {
+  const { buildResult } = await import('../kit.js');
+  const r = buildResult({ today: '2026-12-27', profile: { gender: 'm', birthDate: '2002-03-01' }, niReserve: { year: 2025, amount: 19726, withheld: 2089 } });
+  assert.equal(Math.round(r.refund.refund), 2089);
+  assert.ok(r.money.some(m => m.text.includes('ביטוח לאומי')));
+  assert.ok(r.know.some(k => k.includes('הנחה שלנו')));
+});
+
+test('run 22: NI reserve pay adds to the 106 of the same year, not another year', async () => {
+  const { buildResult } = await import('../kit.js');
+  const base = { today: '2026-12-27', profile: { gender: 'm' }, refund: { year: 2025, taxableIncome: 40000, taxWithheld: 500 } };
+  const same = buildResult({ ...base, niReserve: { year: 2025, amount: 10000, withheld: 1000 } });
+  assert.equal(same.refund.income, 50000);
+  assert.equal(same.refund.withheld, 1500);
+  const other = buildResult({ ...base, niReserve: { year: 2024, amount: 10000, withheld: 1000 } });
+  assert.equal(other.refund.income, 40000);
+  assert.ok(other.know.some(k => k.includes('לא נכלל')));
+});
+
+test('run 22: NI-only path asks for the NI statement, not 106 forms', async () => {
+  const { buildResult } = await import('../kit.js');
+  const r = buildResult({ today: '2026-12-27', profile: { gender: 'f' }, niReserve: { year: 2025, amount: 19726, withheld: 2089 } });
+  assert.ok(!r.todo.some(t => t.includes('להוריד את כל טופסי 106')));
+  assert.ok(r.todo.some(t => t.includes('ביטוח לאומי')));
+  assert.ok(r.docs.some(d => d.includes('ביטוח לאומי')) && !r.docs.some(d => d.includes('106')));
+});

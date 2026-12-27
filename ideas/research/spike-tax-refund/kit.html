@@ -63,6 +63,12 @@
         <div><label class="f" for="res2025">ימים ב-2025</label><input id="res2025" type="number" inputmode="numeric" min="0" max="366" placeholder="0"></div>
         <div><label class="f" for="res2026">ימים ב-2026</label><input id="res2026" type="number" inputmode="numeric" min="0" max="366" placeholder="0"></div>
       </div>
+      <p class="hint" style="margin-top:10px">ביטוח לאומי שילם לך את התגמול ישירות (סטודנט/ית, לא עבדת לפני)? אפשר להכניס את הסכום ואת המס שנוכה ממנו:</p>
+      <div class="row">
+        <div><label class="f" for="niYear">שנה</label><select id="niYear"><option>2026</option><option selected>2025</option><option>2024</option><option>2023</option></select></div>
+        <div><label class="f" for="niAmount">תגמול בשנה ₪</label><input id="niAmount" type="number" inputmode="decimal" placeholder="0"></div>
+        <div><label class="f" for="niTax">מס שנוכה ₪</label><input id="niTax" type="number" inputmode="decimal" placeholder="0"></div>
+      </div>
     </details>
     <h2 style="margin-top:16px">מה יש לך ביד?</h2>
     <div class="choices">
@@ -192,6 +198,7 @@
     } else if (steps.includes('refundFromSlips') && num('saMonths') > 0) {
       input.slipsAnnual = { year: Number($('saYear').value), months: num('saMonths'), monthlyTaxable: num('saTaxable'), monthlyGross: num('basePay'), monthlyTax: num('saTax') || 0 };
     }
+    if (num('niAmount') > 0) input.niReserve = { year: Number($('niYear').value), amount: num('niAmount'), withheld: num('niTax') || 0 };
     const r = buildResult(input);
     const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     const list = (title, items, cls = '') => items.length ? `<h2>${title}</h2><ul class="${cls}">${items.map(i => `<li>${esc(i)}</li>`).join('')}</ul>` : '';

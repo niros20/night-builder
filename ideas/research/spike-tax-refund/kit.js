@@ -91,8 +91,8 @@ export function reserveTodos(profile, today) {
   for (const [served, days] of Object.entries(by)) {
     const d = Number(days) || 0, taxYear = Number(served) + 1;
     if (d < 30 || !RESERVE_YEARS.includes(taxYear)) continue;
-    if (taxYear > cur) todo.push(`עשית ${d} ימי מילואים כלוחם/ת ב-${served}: לבקש מצה"ל "אישור על שירות מילואים לעניין סעיף 39ב" ולתת אותו למעסיק עם טופס 101 (חלק ח', סעיף 16), כדי שנקודות הזיכוי ירדו מהמס כבר בתלוש של ${taxYear}.`);
-    else if (taxYear === cur) todo.push(`עשית ${d} ימי מילואים כלוחם/ת ב-${served}: אם עוד לא נתת למעסיק את האישור מצה"ל, תן עכשיו. מה שלא קיבלת בתלוש ב-${taxYear} אפשר לבקש בבקשת החזר על ${taxYear} מינואר ${taxYear + 1}.`);
+    if (taxYear > cur) todo.push(`עשית ${d} ימי מילואים כלוחם/ת ב-${served}: לבקש מצה"ל "אישור על שירות מילואים לעניין סעיף 39ב" ולתת אותו למעסיק (אם יש) עם טופס 101 (חלק ח', סעיף 16), כדי שנקודות הזיכוי ירדו מהמס כבר בתלוש של ${taxYear}.`);
+    else if (taxYear === cur) todo.push(`עשית ${d} ימי מילואים כלוחם/ת ב-${served}: אם יש לך מעסיק ועוד לא נתת לו את האישור מצה"ל, תן עכשיו. מה שלא קיבלת בתלוש ב-${taxYear} אפשר לבקש בבקשת החזר על ${taxYear} מינואר ${taxYear + 1}.`);
     else todo.push(`עשית ${d} ימי מילואים כלוחם/ת ב-${served}: אם הנקודות לא הופיעו בתלושים של ${taxYear}, אפשר לבקש אותן בבקשת החזר על ${taxYear} (טופס 135) עם האישור מצה"ל.`);
   }
   // Run 22 (btl.gov.il "ניכויים מתשלום התגמול" + "תשלום התגמול לפי סוגי זכאים",
@@ -123,7 +123,8 @@ export function nextSteps(a) {
 // input = { today, profile: { gender, birthDate?, age?, teen16to18?, soldier?, degree?, reserveDays?, reserveByYear? },
 //           extra?: string[] (keys of EXTRA_INCOME: income besides the salary),
 //           slip?: checkPayslip input, refund?: { year, taxableIncome, taxWithheld, donations? },
-//           slipsAnnual?: annualFromSlips input + year }
+//           slipsAnnual?: annualFromSlips input + year,
+//           niReserve?: { year, amount, withheld } (reserve pay from National Insurance) }
 export function buildResult(input) {
   const today = input.today;
   const money = [], problems = [], know = [], todo = [], links = new Set();
@@ -155,6 +156,23 @@ export function buildResult(input) {
     refundSource = 'slips';
     know.push(...a.warnings);
   }
+  // Run 22: reserve compensation paid directly by National Insurance (students,
+  // non-workers, self-employed, hourly workers). Assumed taxed like salary; the
+  // user types the year's total and the tax NI withheld.
+  const ni = input.niReserve;
+  if (ni && Number(ni.amount) > 0) {
+    const nYear = Number(ni.year);
+    if (!refundInput) {
+      refundInput = { year: nYear, taxableIncome: Number(ni.amount), taxWithheld: Number(ni.withheld) || 0 };
+      refundSource = 'ni';
+    } else if (Number(refundInput.year) === nYear) {
+      refundInput = { ...refundInput, taxableIncome: Number(refundInput.taxableIncome) + Number(ni.amount), taxWithheld: Number(refundInput.taxWithheld) + (Number(ni.withheld) || 0) };
+      refundSource = refundSource + '+ni';
+    } else {
+      know.push(`תגמול המילואים שהכנסת הוא של ${nYear}, והחישוב הוא על ${refundInput.year}, אז הוא לא נכלל. אפשר לבדוק את ${nYear} בנפרד.`);
+    }
+    if (refundSource.includes('ni')) know.push('חישבנו את תגמול המילואים מביטוח לאומי כמו משכורת (הנחה שלנו). את הסכום ואת המס שנוכה ממנו בודקים מול מה שביטוח לאומי שילם בפועל.');
+  }
   if (refundInput) {
     const year = Number(refundInput.year);
     const st = yearStatus(year, today);
@@ -176,7 +194,7 @@ export function buildResult(input) {
         know.push(`לפי המשכורת בלבד ${refundResult.refund >= 1 ? `יוצא החזר של בערך ${shekel(refundResult.refund)}` : 'לא יוצא החזר'}, אבל ההכנסה הנוספת לא נכללה. היא יכולה להקטין את ההחזר ואפילו להפוך אותו לחוב, ולכן לא ספרנו אותו.`);
       } else if (refundResult.refund >= 1) {
         const title = st.code === 'not_yet' ? `החזר מס צפוי על ${year}` : `החזר מס על ${year}`;
-        money.push({ kind: 'refund', amount: refundResult.refund, title, text: `לפי ${refundSource === '106' ? 'טופס 106' : 'התלושים'}, נוכה ממך מס שכנראה לא היה צריך לנכות: בערך ${shekel(refundResult.refund)}.`, worthFiling: refundResult.worthFiling });
+        money.push({ kind: 'refund', amount: refundResult.refund, title, text: `לפי ${({ '106': 'טופס 106', slips: 'התלושים', ni: 'תגמול המילואים מביטוח לאומי', '106+ni': 'טופס 106 ותגמול המילואים', 'slips+ni': 'התלושים ותגמול המילואים' })[refundSource]}, נוכה ממך מס שכנראה לא היה צריך לנכות: בערך ${shekel(refundResult.refund)}.`, worthFiling: refundResult.worthFiling });
       } else if (refundResult.owes > 0) {
         know.push(`לפי החישוב נוכה ממך פחות מס מהנדרש (בערך ${shekel(refundResult.owes)}). אם תגיש בקשה, אולי תצטרך לשלם. כדאי לבדוק עם רואה חשבון לפני שמגישים.`);
       } else {
@@ -194,10 +212,12 @@ export function buildResult(input) {
     } else if (refundResult && refundResult.worthFiling) {
       if (st.code === 'not_yet') todo.push(`בינואר ${year + 1}: להוריד את טופס 106 (המעסיק חייב לתת עד 31 במרץ) ולבדוק שוב.`);
       else {
-        todo.push('להוריד את כל טופסי 106 של השנה מהאזור האישי באתר רשות המסים (או לבקש מהמעסיק).');
+        if (refundSource !== 'ni') todo.push('להוריד את כל טופסי 106 של השנה מהאזור האישי באתר רשות המסים (או לבקש מהמעסיק).');
+        if (refundSource.includes('ni')) todo.push(`לבקש מביטוח לאומי אישור על תגמול המילואים של ${year} ועל המס שנוכה ממנו (לא בדקנו איך קוראים לאישור). אם עבדת גם אצל מעסיק באותה שנה, צריך גם את טופס 106 שלו.`);
         todo.push('להגיש בקשה להחזר (טופס 135) באתר רשות המסים. זה חינם ואפשר לבד; לא צריך לשלם לחברה על זה.');
         links.add('form135');
         docs = docsFor135({ soldier: p.soldier, degree: p.degree, reserveDays, donations: refundInput.donations });
+        if (refundSource.includes('ni')) docs = [...(refundSource === 'ni' ? docs.filter(d => !d.includes('106')) : docs), 'אישור מביטוח לאומי על תגמול המילואים והמס שנוכה ממנו'];
         know.push('טופס 135 הוא בקשה להחזר, לא דוח שנתי: הוא למי שלא חייב בדוח. מי שהייתה לו גם הכנסה מעסק או מחו"ל צריך טופס אחר (1301).');
       }
     }
@@ -222,7 +242,7 @@ export function buildResult(input) {
     todo.push('תלוש: המעסיק חייב לתת תלוש כל חודש. אם אין, לבקש (גם בווטסאפ).');
     todo.push('טופס 106: המעסיק חייב לתת עד 31 במרץ על השנה הקודמת, או ביום האחרון אם עזבת. אפשר גם להוריד מהאזור האישי באתר רשות המסים.');
     links.add('form106');
-  } else if (refundSource !== '106') links.add('form106');
+  } else if (!String(refundSource).startsWith('106')) links.add('form106');
 
   money.sort((a, b) => b.amount - a.amount);
   const total = round2(money.reduce((s, m) => s + m.amount, 0));
