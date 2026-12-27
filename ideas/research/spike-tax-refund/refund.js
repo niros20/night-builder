@@ -5,6 +5,10 @@
 // Annual brackets for employment income: [upper bound, rate].
 // 2025 per Efraty CPA tables; Kol Zchut says 2024 = 2025 (inferred, not read).
 // 2026 per Kol Zchut (20% band widened to 228,000, retroactive to Jan 2026).
+// Run 22: confirmed by the Tax Authority's own monthly deductions booklet for
+// 2026, "updated to April 2026" (gov.il monthly-deductions-booklet-2026.pdf,
+// p.4 and p.11-12): same bands, surtax threshold 721,560, point 242/month,
+// sec. 46 minimum 207 a year.
 // 2020-2023 added in run 19 (Kol Zchut "מדרגות מס הכנסה - נתוני עבר", updated
 // 17.12.2026). Second source for each: ICPAS tax tables 2020/2021/2022 and the
 // Tax Authority's 2022 booklet (gov.il); Deloitte Israel Highlights 2023.
