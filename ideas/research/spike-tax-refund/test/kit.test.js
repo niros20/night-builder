@@ -186,3 +186,10 @@ test('run 22: NI-only path asks for the NI statement, not 106 forms', async () =
   assert.ok(r.todo.some(t => t.includes('ביטוח לאומי')));
   assert.ok(r.docs.some(d => d.includes('ביטוח לאומי')) && !r.docs.some(d => d.includes('106')));
 });
+
+test('run 23: NI reserve note excludes extra/special compensation', () => {
+  const r = buildResult({ today: '2026-12-28', profile: { gender: 'm', birthDate: '2002-03-01' }, niReserve: { year: 2025, amount: 19726, withheld: 2089 } });
+  const all = JSON.stringify(r);
+  assert.ok(all.includes('תגמול נוסף'));
+  assert.ok(all.includes('25%'));
+});

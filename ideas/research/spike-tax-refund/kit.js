@@ -172,6 +172,10 @@ export function buildResult(input) {
       know.push(`תגמול המילואים שהכנסת הוא של ${nYear}, והחישוב הוא על ${refundInput.year}, אז הוא לא נכלל. אפשר לבדוק את ${nYear} בנפרד.`);
     }
     if (refundSource.includes('ni')) know.push('חישבנו את תגמול המילואים מביטוח לאומי כמו משכורת (הנחה שלנו). את הסכום ואת המס שנוכה ממנו בודקים מול מה שביטוח לאומי שילם בפועל.');
+    // Run 23 (eycpa.co.il, updated 4.11.2026): "תגמול נוסף" is taxed at a special
+    // 25% and is not part of the annual return; "תגמול מיוחד" is not income.
+    // So only the regular compensation and its tax belong in these fields.
+    if (refundSource.includes('ni')) know.push('רק התגמול הרגיל נכנס לחישוב. "תגמול נוסף" ממוסה במס מיוחד של 25% ולא נכלל בדוח השנתי, ו"תגמול מיוחד" לא נחשב הכנסה (לפי אתר של משרד רו"ח, eycpa, 11.2026). אל תוסיף/י אותם לסכום או למס שנוכה.');
   }
   if (refundInput) {
     const year = Number(refundInput.year);
