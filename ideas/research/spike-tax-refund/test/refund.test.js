@@ -172,10 +172,10 @@ test('reserve points: full 15-row table from the sources', () => {
   for (const [d, pts] of rows) assert.equal(reservePointsForYear(d, 2026), pts, `${d} days`);
 });
 
-test('reserve points only in tax years 2026 and 2027', () => {
+test('reserve points: none before 2026; temporary table 2026-27; permanent from 2028', () => {
   assert.equal(reservePointsForYear(80, 2025), 0);
   assert.equal(reservePointsForYear(80, 2027), 2.5);
-  assert.equal(reservePointsForYear(80, 2028), 0);
+  assert.equal(reservePointsForYear(80, 2028), 3.75);
 });
 
 test('reserve points lower the tax: 2026, 120,000 income, 60 days in 2025', () => {
@@ -202,4 +202,19 @@ test('reserve warning cites the law and the circular, not "three sites"', () => 
   const r = estimateRefund({ year: 2026, gender: 'm', taxableIncome: 100000, taxWithheld: 5000, reserveDays: 45 });
   assert.ok(r.warnings.some(w => w.includes('בחוק') && w.includes('16.12.2025')));
   assert.ok(!r.warnings.some(w => w.includes('שלושה אתרים')));
+});
+
+test('run 23: permanent reserve table from 2028', async () => {
+  const { reservePointsForYear, reserveMinDays } = await import('../refund.js');
+  assert.equal(reservePointsForYear(19, 2028), 0);
+  assert.equal(reservePointsForYear(20, 2028), 0.75);
+  assert.equal(reservePointsForYear(24, 2028), 0.75);
+  assert.equal(reservePointsForYear(25, 2028), 1);
+  assert.equal(reservePointsForYear(30, 2028), 1.25);
+  assert.equal(reservePointsForYear(84, 2028), 3.75);
+  assert.equal(reservePointsForYear(85, 2028), 4);
+  assert.equal(reservePointsForYear(200, 2029), 4);
+  assert.equal(reservePointsForYear(25, 2027), 0);
+  assert.equal(reserveMinDays(2027), 30);
+  assert.equal(reserveMinDays(2028), 20);
 });

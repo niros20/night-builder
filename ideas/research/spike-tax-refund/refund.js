@@ -125,8 +125,18 @@ export function donationCredit(donations, income, year) {
 // From tax year 2028 (permanent rule, same circular): 20-24 = 0.75, +0.25 per
 // 5 days, 4 at 85+. Not coded: 2028 is not a year the calculator offers yet.
 export const RESERVE_YEARS = [2026, 2027];
+// Permanent sec. 39B(a) table from tax year 2028 (Sefer HaChukim 3461; Tax
+// Authority circular to employers 16.12.2025): 20-24 days = 3/4, 25-29 = 1,
+// +1/4 for every further 5 days, up to 4 (85+). Run 23.
+export const RESERVE_PERMANENT_FROM = 2028;
+export function reserveMinDays(year) { return year >= RESERVE_PERMANENT_FROM ? 20 : 30; }
 export function reservePointsForYear(days, year) {
   const d = Math.floor(Number(days) || 0);
+  if (year >= RESERVE_PERMANENT_FROM) {
+    if (d < 20) return 0;
+    if (d < 25) return 0.75;
+    return Math.min(4, 1 + Math.floor((d - 25) / 5) * 0.25);
+  }
   if (!RESERVE_YEARS.includes(year) || d < 30) return 0;
   if (d < 40) return 0.5;
   if (d < 50) return 0.75;
@@ -172,7 +182,7 @@ export function estimateRefund(p) {
   else if (Number(p.donations) > 0 && donation === 0) warnings.push(`תרומות עד ${DONATION_MIN[year]} ₪ בשנה לא מזכות.`);
   if (year < 2024 && (p.soldier || p.degree)) warnings.push(`כללי חייל משוחרר ותואר ראשון נבדקו במקורות של 2024–2026. ב-${year} הם יכלו להיות שונים.`);
   const rd = Number(p.reserveDays) || 0;
-  if (rd > 0 && !RESERVE_YEARS.includes(year)) warnings.push(`נקודות זיכוי על מילואים כלוחם קיימות רק בשנות המס 2026–2027 (לפי ימי השירות בשנה שלפני). ב-${year} הן לא נספרו.`);
+  if (rd > 0 && !RESERVE_YEARS.includes(year) && year < RESERVE_PERMANENT_FROM) warnings.push(`נקודות זיכוי על מילואים כלוחם קיימות רק בשנות המס 2026–2027 (לפי ימי השירות בשנה שלפני). ב-${year} הן לא נספרו.`);
   else if (rd > 0 && rd < 30) warnings.push(`פחות מ-30 ימי מילואים כלוחם ב-${year - 1} לא מזכים בנקודות ב-${year}.`);
   else if (rd >= 30) warnings.push(`נקודות המילואים נספרו לפי הטבלה בחוק (סעיף 39ב, הוראת שעה ל-2026–2027) ובחוזר רשות המסים למעסיקים מ-16.12.2025. הנקודות ניתנות רק לפי אישור מצה"ל על ימי שירות כלוחם ב-${year - 1} ("אישור על שירות מילואים לעניין סעיף 39ב"). את האישור מבקשים ממוקד המילואים (1111, שלוחה 4, לפי כל-זכות). אם לא נתת אותו למעסיק בטופס 101, מבקשים את הנקודות בבקשת החזר (טופס 135) אחרי סוף השנה (כל-זכות). בדוגמת האישור שבחוזר כתוב שמספר הימים "אינו סופי ועשוי להשתנות", אז כדאי לוודא שיש אישור מעודכן.`);
   if (Number(p.donations) > 0) warnings.push('תרומה מזכה רק למוסד עם אישור לפי סעיף 46, ורק עם קבלה.');

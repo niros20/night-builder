@@ -15,7 +15,7 @@
 // - Processing time: the official page gives none. Bizportal and one secondary
 //   site give different statutory rules, so the kit shows no promise of a date.
 
-import { estimateRefund, SUPPORTED_YEARS, RESERVE_YEARS } from './refund.js';
+import { estimateRefund, SUPPORTED_YEARS, RESERVE_YEARS, RESERVE_PERMANENT_FROM, reserveMinDays, reservePointsForYear } from './refund.js';
 import { checkPayslip } from './payslip.js';
 import { filingRoute, teenPoint, docsFor135, FILING_SOURCES } from './filing.js';
 
@@ -83,14 +83,16 @@ export function reserveDaysFor(profile, taxYear) {
 // Rule (sec. 39B temporary order; Tax Authority circular to employers
 // 16.12.2025): days in year Y-1 give points in tax year Y for Y = 2026, 2027,
 // only by the IDF certificate; the employer gives them via Form 101 (part ח,
-// sec. 16). From 2028 a permanent table starts at 20 days (not coded).
+// sec. 16). From 2028 a permanent table starts at 20 days (run 23).
 export function reserveTodos(profile, today) {
   const by = profile?.reserveByYear || {};
   const cur = Number(String(today).slice(0, 4));
   const todo = [], know = [];
   for (const [served, days] of Object.entries(by)) {
     const d = Number(days) || 0, taxYear = Number(served) + 1;
-    if (d < 30 || !RESERVE_YEARS.includes(taxYear)) continue;
+    const permanent = taxYear >= RESERVE_PERMANENT_FROM;
+    if (d < reserveMinDays(taxYear) || (!permanent && !RESERVE_YEARS.includes(taxYear))) continue;
+    if (permanent) { todo.push(`עשית ${d} ימי מילואים כלוחם/ת ב-${served}: מ-${RESERVE_PERMANENT_FROM} יש טבלה קבועה (מ-20 ימים, ${reservePointsForYear(d, taxYear)} נקודות לפי ${d} ימים). בתחילת ${taxYear}: לבקש מצה"ל את האישור לעניין סעיף 39ב ולתת למעסיק עם טופס 101.`); continue; }
     if (taxYear > cur) todo.push(`עשית ${d} ימי מילואים כלוחם/ת ב-${served}: לבקש מצה"ל "אישור על שירות מילואים לעניין סעיף 39ב" ולתת אותו למעסיק (אם יש) עם טופס 101 (חלק ח', סעיף 16), כדי שנקודות הזיכוי ירדו מהמס כבר בתלוש של ${taxYear}.`);
     else if (taxYear === cur) todo.push(`עשית ${d} ימי מילואים כלוחם/ת ב-${served}: אם יש לך מעסיק ועוד לא נתת לו את האישור מצה"ל, תן עכשיו. מה שלא קיבלת בתלוש ב-${taxYear} אפשר לבקש בבקשת החזר על ${taxYear} מינואר ${taxYear + 1}.`);
     else todo.push(`עשית ${d} ימי מילואים כלוחם/ת ב-${served}: אם הנקודות לא הופיעו בתלושים של ${taxYear}, אפשר לבקש אותן בבקשת החזר על ${taxYear} (טופס 135) עם האישור מצה"ל.`);
@@ -99,7 +101,7 @@ export function reserveTodos(profile, today) {
   // from 1.1.2026): NI pays directly to students, non-workers, self-employed,
   // hourly workers and daily workers under 75 days, and withholds income tax by
   // the daily-workers table; it does not say credit points are applied. The
-  // refund claim itself is from one refund company only (taxes-refund.co.il).
+  // refund claim: taxes-refund.co.il and (run 23) eycpa.co.il, 4.11.2026.
   if (Object.values(by).some(x => Number(x) > 0)) know.push('אם ביטוח לאומי שילם לך את תגמול המילואים ישירות (סטודנט/ית, לא עבדת לפני, עצמאי/ת, עובד/ת שעתי/ת), הוא ניכה ממנו מס לפי לוח של עובדים יומיים, ולא כתוב שהוא מתחשב בנקודות הזיכוי שלך. בשנה עם הכנסה נמוכה זה יכול להיות מקור להחזר מס. כדי לבדוק: להוסיף את התגמול ואת המס שנוכה ממנו לסכומים של טופס 106 (את הסכומים יש אצל ביטוח לאומי; לא בדקנו איזה אישור בדיוק).');
   if (Object.values(by).some(x => Number(x) > 0 && Number(x) < 30)) know.push('נקודות על מילואים כלוחם בשנות המס 2026–2027 מתחילות מ-30 ימים בשנה שלפני. מ-2028 הסף יורד ל-20 ימים (לפי חוזר רשות המסים).');
   return { todo, know };

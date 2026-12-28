@@ -57,11 +57,12 @@
         <select id="gender"><option value="m">זכר</option><option value="f">נקבה</option></select></div>
     </div>
     <details class="reserve" style="margin-top:12px">
-      <summary>עשית מילואים כלוחם/ת ב-2025 או ב-2026? <span class="hint">לא חובה</span></summary>
-      <p class="hint">מ-30 ימים בשנה מקבלים נקודות זיכוי בשנה שאחריה (שנות המס 2026–2027), לפי אישור מצה"ל.</p>
+      <summary>עשית מילואים כלוחם/ת ב-2025, 2026 או 2027? <span class="hint">לא חובה</span></summary>
+      <p class="hint">מ-30 ימים בשנה מקבלים נקודות זיכוי בשנה שאחריה (שנות המס 2026–2027), ומ-2028 כבר מ-20 ימים, לפי אישור מצה"ל.</p>
       <div class="row">
         <div><label class="f" for="res2025">ימים ב-2025</label><input id="res2025" type="number" inputmode="numeric" min="0" max="366" placeholder="0"></div>
         <div><label class="f" for="res2026">ימים ב-2026</label><input id="res2026" type="number" inputmode="numeric" min="0" max="366" placeholder="0"></div>
+        <div><label class="f" for="res2027">ימים ב-2027</label><input id="res2027" type="number" inputmode="numeric" min="0" max="366" placeholder="0"></div>
       </div>
       <p class="hint" style="margin-top:10px">ביטוח לאומי שילם לך את התגמול ישירות (סטודנט/ית, לא עבדת לפני)? אפשר להכניס את הסכום ואת המס שנוכה ממנו (רק התגמול הרגיל, בלי "תגמול נוסף" ו"תגמול מיוחד"):</p>
       <div class="row">
@@ -186,7 +187,7 @@
 
   function render() {
     const profile = { gender: $('gender').value, birthDate: $('birth').value,
-      reserveByYear: { 2025: num('res2025') || 0, 2026: num('res2026') || 0 } };
+      reserveByYear: { 2025: num('res2025') || 0, 2026: num('res2026') || 0, 2027: num('res2027') || 0 } };
     const extra = [...document.querySelectorAll('input[name=extra]:checked')].map(x => x.value);
     const input = { today: TODAY, profile, extra };
     if (steps.includes('payslip') && num('hours') > 0) {

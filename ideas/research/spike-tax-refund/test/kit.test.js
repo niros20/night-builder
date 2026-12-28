@@ -150,8 +150,10 @@ test('run 22: reserve to-dos by timing (Dec 2026)', async () => {
   const few = reserveTodos({ reserveByYear: { 2025: 20 } }, '2026-12-27');
   assert.equal(few.todo.length, 0);
   assert.ok(few.know.some(x => x.includes('30')));
-  // 2027 days would be tax year 2028: outside the temporary order, no to-do.
-  assert.equal(reserveTodos({ reserveByYear: { 2027: 90 } }, '2027-06-01').todo.length, 0);
+  // 2027 days = tax year 2028: permanent table (run 23), 90 days = 4 points.
+  const p28 = reserveTodos({ reserveByYear: { 2027: 90 } }, '2027-06-01').todo;
+  assert.equal(p28.length, 1);
+  assert.ok(p28[0].includes('4 נקודות'));
 });
 
 test('run 22: in 2028, 2026 days give a refund to-do for tax year 2027', async () => {
@@ -192,4 +194,14 @@ test('run 23: NI reserve note excludes extra/special compensation', () => {
   const all = JSON.stringify(r);
   assert.ok(all.includes('תגמול נוסף'));
   assert.ok(all.includes('25%'));
+});
+
+test('run 23: reserve days in 2027 give a 2028 to-do from 20 days', async () => {
+  const { reserveTodos } = await import('../kit.js');
+  const r = reserveTodos({ reserveByYear: { 2027: 22 } }, '2026-12-28');
+  assert.equal(r.todo.length, 1);
+  assert.ok(r.todo[0].includes('2028'));
+  assert.ok(r.todo[0].includes('0.75'));
+  const none = reserveTodos({ reserveByYear: { 2027: 15 } }, '2026-12-28');
+  assert.equal(none.todo.length, 0);
 });
