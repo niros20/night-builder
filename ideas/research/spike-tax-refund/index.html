@@ -43,7 +43,7 @@
     <div class="row">
       <div>
         <label for="year">שנת מס</label>
-        <select id="year"><option>2025</option><option>2024</option><option>2026</option><option>2027</option><option>2023</option><option>2022</option><option>2021</option><option>2020</option></select>
+        <select id="year"></select>
       </div>
       <div>
         <label for="gender">מין</label>
@@ -90,6 +90,13 @@
   import { estimateRefund } from './refund.js';
   import { itemsToLines, parse106, combine106 } from './form106.js';
   import { form135Rows, attachments, FORM135_SOURCE } from './form135.js';
+  import { yearOptions, pickToday, CALC_YEARS } from './kit.js';
+  { // Run 24: years built from the date (open years + this year + next year as forecasts), so 2020 drops by itself on 1.1.2027.
+    const today = pickToday(location.search, new Date().toISOString().slice(0, 10));
+    const yo = yearOptions(today), next = yo.years[0] + 1, sel = document.getElementById('year');
+    const years = CALC_YEARS.includes(next) ? [next, ...yo.years] : yo.years;
+    for (const y of years) { const o = document.createElement('option'); o.textContent = y; o.value = y; if (y === yo.selected) o.selected = true; sel.appendChild(o); }
+  }
   document.getElementById('pdf106').addEventListener('change', async e => {
     const msg = document.getElementById('pdfmsg');
     const files = [...e.target.files]; if (!files.length) return;

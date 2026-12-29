@@ -205,3 +205,37 @@ test('run 23: reserve days in 2027 give a 2028 to-do from 20 days', async () => 
   const none = reserveTodos({ reserveByYear: { 2027: 15 } }, '2026-12-28');
   assert.equal(none.todo.length, 0);
 });
+
+// Run 24: year picker follows the date, so the 1.1.2027 switch needs no edit.
+import { yearOptions, pickToday } from '../kit.js';
+test('yearOptions on 29.12.2026: 2026 forecast + 2025..2020, default 2025', () => {
+  const o = yearOptions('2026-12-29');
+  assert.deepEqual(o.years, [2026, 2025, 2024, 2023, 2022, 2021, 2020]);
+  assert.equal(o.selected, 2025);
+});
+test('yearOptions on 1.1.2027: 2020 gone, 2027 forecast, default 2026', () => {
+  const o = yearOptions('2027-01-01');
+  assert.deepEqual(o.years, [2027, 2026, 2025, 2024, 2023, 2022, 2021]);
+  assert.equal(o.selected, 2026);
+});
+test('yearOptions in 2028: only years with data (no 2028 brackets yet)', () => {
+  const o = yearOptions('2028-02-01');
+  assert.deepEqual(o.years, [2027, 2026, 2025, 2024, 2023, 2022]);
+  assert.equal(o.selected, 2027);
+});
+test('pickToday: ?today= only for a valid ISO date', () => {
+  assert.equal(pickToday('?today=2027-01-02', '2026-12-29'), '2027-01-02');
+  assert.equal(pickToday('?x=1&today=2027-01-02', '2026-12-29'), '2027-01-02');
+  assert.equal(pickToday('?today=tomorrow', '2026-12-29'), '2026-12-29');
+  assert.equal(pickToday('', '2026-12-29'), '2026-12-29');
+});
+test('closing day wording: today / tomorrow / in N days', () => {
+  assert.match(yearStatus(2020, '2026-12-31').text, /היום/);
+  assert.match(yearStatus(2020, '2026-12-30').text, /מחר/);
+  assert.match(yearStatus(2020, '2026-12-29').text, /בעוד 2 ימים/);
+});
+test('Jan-Mar: refund on last year says the 106 may come only by 31.3', () => {
+  const inp = { profile: { gender: 'm' }, refund: { year: 2026, taxableIncome: 30000, taxWithheld: 900 } };
+  assert.ok(buildResult({ ...inp, today: '2027-01-05' }).todo.some(t => t.includes('31.3.2027')));
+  assert.ok(!buildResult({ ...inp, today: '2027-05-05' }).todo.some(t => t.includes('31.3.2027')));
+});

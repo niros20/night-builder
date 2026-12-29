@@ -113,7 +113,7 @@
     <label class="f" for="pdf106">יש קובץ PDF של 106? <span class="hint">נקרא בטלפון בלבד; אפשר כמה קבצים לאותה שנה. צילום/סריקה לא נקראים עדיין</span></label>
     <input id="pdf106" type="file" accept="application/pdf" multiple>
     <p id="pdfmsg" class="hint" aria-live="polite"></p>
-    <label class="f" for="y106">שנה</label><select id="y106"><option>2026</option><option selected>2025</option><option>2024</option><option>2023</option><option>2022</option><option>2021</option><option>2020</option></select>
+    <label class="f" for="y106">שנה</label><select id="y106"></select>
     <div class="row">
       <div><label class="f" for="salary106">משכורת ₪ <span class="hint">שדה 158 או 172</span></label><input id="salary106" type="number" inputmode="decimal"></div>
       <div><label class="f" for="tax106">מס שנוכה ₪ <span class="hint">שדה 042</span></label><input id="tax106" type="number" inputmode="decimal"></div>
@@ -126,12 +126,14 @@
 </main>
 
 <script type="module">
-  import { buildResult, nextSteps, shekel } from './kit.js';
+  import { buildResult, nextSteps, shekel, yearOptions, pickToday } from './kit.js';
   import { EXTRA_INCOME } from './filing.js';
   import { itemsToLines, parse106, combine106 } from './form106.js';
   const $ = id => document.getElementById(id);
   const num = id => { const v = $(id).value; return v === '' ? undefined : Number(v); };
-  const TODAY = new Date().toISOString().slice(0, 10);
+  const TODAY = pickToday(location.search, new Date().toISOString().slice(0, 10));
+  { const yo = yearOptions(TODAY), sel = document.getElementById('y106');
+    for (const y of yo.years) { const o = document.createElement('option'); o.textContent = y; o.value = y; if (y === yo.selected) o.selected = true; sel.appendChild(o); } }
   let steps = [];
   $('extras').innerHTML = Object.entries(EXTRA_INCOME).map(([k, e]) => `<label class="choice"><input type="checkbox" name="extra" value="${k}"> ${e.label}</label>`).join('');
 

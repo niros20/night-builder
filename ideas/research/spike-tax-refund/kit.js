@@ -40,6 +40,25 @@ export function openYears(today) {
   return { years, oldest, oldestCloses: `${oldest + REFUND_YEARS_BACK}-12-31`, current: y };
 }
 
+// Year choices for the "I have a 106" picker (run 24). Open years that the
+// calculator has data for, newest first, plus the current year as a forecast.
+// Default = last year (the 106 most people have in hand). From 1.1.2027 this
+// drops 2020 by itself and defaults to 2026; no yearly edit needed.
+export function yearOptions(today) {
+  const o = openYears(today);
+  const years = [o.current, ...o.years.slice().reverse()].filter(y => CALC_YEARS.includes(y));
+  const preferred = o.current - 1;
+  const selected = years.includes(preferred) ? preferred : years[0];
+  return { years, selected };
+}
+
+// Dev/test only: a page may be opened with ?today=YYYY-MM-DD to see how it
+// behaves on another date. Anything else falls back to the real date.
+export function pickToday(search, realIso) {
+  const m = /[?&]today=(\d{4}-\d{2}-\d{2})(?:&|$)/.exec(String(search || ''));
+  return m ? m[1] : realIso;
+}
+
 export function daysBetween(fromIso, toIso) {
   const a = Date.UTC(...isoParts(fromIso)), b = Date.UTC(...isoParts(toIso));
   return Math.round((b - a) / 86400000);
@@ -53,7 +72,7 @@ export function yearStatus(year, today) {
   if (year < o.oldest) return { code: 'closed', text: `שנת ${year} כבר סגורה להחזר (אפשר רק ${REFUND_YEARS_BACK} שנים אחורה).` };
   const closes = `${year + REFUND_YEARS_BACK}-12-31`;
   const left = daysBetween(today, closes);
-  if (left <= 60) return { code: 'closing', closes, daysLeft: left, text: `שנת ${year} נסגרת ב-${fmtDate(closes)}, בעוד ${left} ימים. אם עבדת אז, זה הזמן.` };
+  if (left <= 60) return { code: 'closing', closes, daysLeft: left, text: `שנת ${year} נסגרת ב-${fmtDate(closes)}, ${left === 0 ? 'היום' : left === 1 ? 'מחר' : `בעוד ${left} ימים`}. אם עבדת אז, זה הזמן.` };
   return { code: 'open', closes, text: `אפשר לבקש החזר על ${year} עד ${fmtDate(closes)}.` };
 }
 
@@ -218,7 +237,13 @@ export function buildResult(input) {
     } else if (refundResult && refundResult.worthFiling) {
       if (st.code === 'not_yet') todo.push(`בינואר ${year + 1}: להוריד את טופס 106 (המעסיק חייב לתת עד 31 במרץ) ולבדוק שוב.`);
       else {
-        if (refundSource !== 'ni') todo.push('להוריד את כל טופסי 106 של השנה מהאזור האישי באתר רשות המסים (או לבקש מהמעסיק).');
+        if (refundSource !== 'ni') {
+          // Run 24: in Jan-Mar of the next year the 106 may not exist yet (employer deadline 31.03).
+          const early = year === openYears(today).current - 1 && Number(String(today).slice(5, 7)) <= 3;
+          todo.push(early
+            ? `להוריד את כל טופסי 106 של ${year} מהאזור האישי באתר רשות המסים (או לבקש מהמעסיק). המעסיק חייב לתת אותו עד 31.3.${year + 1}, אז אם הוא עוד לא שם, לחכות לו ולהגיש אחרי שיש את כולם.`
+            : 'להוריד את כל טופסי 106 של השנה מהאזור האישי באתר רשות המסים (או לבקש מהמעסיק).');
+        }
         if (refundSource.includes('ni')) todo.push(`לבקש מביטוח לאומי אישור על תגמול המילואים של ${year} ועל המס שנוכה ממנו (לא בדקנו איך קוראים לאישור). אם עבדת גם אצל מעסיק באותה שנה, צריך גם את טופס 106 שלו.`);
         todo.push('להגיש בקשה להחזר (טופס 135) באתר רשות המסים. זה חינם ואפשר לבד; לא צריך לשלם לחברה על זה.');
         links.add('form135');
