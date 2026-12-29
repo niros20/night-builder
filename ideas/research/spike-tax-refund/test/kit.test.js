@@ -239,3 +239,8 @@ test('Jan-Mar: refund on last year says the 106 may come only by 31.3', () => {
   assert.ok(buildResult({ ...inp, today: '2027-01-05' }).todo.some(t => t.includes('31.3.2027')));
   assert.ok(!buildResult({ ...inp, today: '2027-05-05' }).todo.some(t => t.includes('31.3.2027')));
 });
+test('NI-only path names the NI annual certificate and where to get it', () => {
+  const r = buildResult({ today: '2027-02-01', profile: { gender: 'm' }, niReserve: { year: 2026, amount: 19726, withheld: 2089 } });
+  assert.ok(r.todo.some(t => t.includes('אישור שנתי למס הכנסה') && t.includes('ps.btl.gov.il')));
+  assert.ok(r.docs.some(d => d.includes('אישור שנתי למס הכנסה')));
+});
