@@ -73,11 +73,13 @@ export function filingRoute(p) {
 }
 
 // What to have ready before starting form 135.
-export function docsFor135({ soldier, degree, donations, reserveDays } = {}) {
+export function docsFor135({ soldier, degree, donations, reserveDays, year } = {}) {
   const d = ['כל טופסי 106 של השנה, מכל מקום עבודה', 'אישור על חשבון בנק על שמך (צילום צ\'ק או מכתב מהבנק)'];
   if (soldier) d.push('תעודת שחרור או אישור על סיום שירות לאומי');
   if (degree) d.push('טופס 119 מהמוסד האקדמי');
-  if (donations > 0) d.push('קבלות על תרומות');
+  if (donations > 0) d.push(year >= 2026
+    ? 'רשימת התרומות מהאזור האישי באתר רשות המסים (מ-2026 אין צורך בקבלות: המוסד מדווח ישירות)'
+    : 'קבלות על תרומות');
   if (reserveDays >= 30) d.push('אישור מצה"ל על ימי מילואים כלוחם/ת בשנה שלפני (מוקד המילואים 1111, שלוחה 4)');
   return d;
 }

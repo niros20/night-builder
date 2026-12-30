@@ -127,7 +127,7 @@
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   function table135(p) {
     const q = { salary: p.taxableIncome, taxWithheld: p.taxWithheld, pension: Number($('pens').value) || 0, donations: p.donations,
-      soldier: p.soldier, degree: p.degree, reserveDays: p.reserveDays };
+      soldier: p.soldier, degree: p.degree, reserveDays: p.reserveDays, year: p.year };
     const rows = form135Rows(q).map(r => `<tr><td><b>${esc(r.code)}</b></td><td>${esc(r.label)}<br><span class="hint">${esc(r.from)}</span></td><td>${typeof r.value === 'number' && r.value > 999 ? r.value.toLocaleString('he-IL') : esc(r.value)}</td></tr>`).join('');
     return `<h3>תעתיק לטופס 135 (שנת ${p.year})</h3>
       <table><tr><td><b>שדה</b></td><td><b>מה</b></td><td><b>מה לכתוב</b></td></tr>${rows}</table>

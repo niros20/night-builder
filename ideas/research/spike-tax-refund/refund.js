@@ -55,6 +55,18 @@ const TEEN_POINT_DIRECT_FROM = 2020;
 // already uses 35%, so it covers 2020-2023 too.
 const DONATION_MIN = { 2020: 190, 2021: 190, 2022: 190, 2023: 200, 2024: 207, 2025: 207, 2026: 207 };
 const DONATION_RATE = 0.35;
+// Run 25: from 1.1.2026 every section-46 institution reports each donation to
+// the Tax Authority's "תרומות ישראל" system (gov.il service page
+// report-public-institution-receipt-donation, updated 01.02.2026; RSM 30.12.2025).
+// The donations show in the donor's personal area and feed the refund form, so
+// no paper receipt is needed. Employers may also give the credit in the payslip
+// (Tax Authority directive 12/2025, 20.11.2025), so it must not be claimed twice.
+export const DIGITAL_DONATIONS_FROM = 2026;
+export function donationNote(year) {
+  return year >= DIGITAL_DONATIONS_FROM
+    ? `תרומה מזכה רק למוסד עם אישור לפי סעיף 46. מ-2026 המוסד מדווח כל תרומה ישירות לרשות המסים (מערכת "תרומות ישראל"), והיא מופיעה באזור האישי שלך באתר רשות המסים, בלי קבלה. לבדוק שם שכל תרומה של ${year} מופיעה (תרומה בלי מספר רישום כנראה לא תוכר). אם המעסיק כבר נתן לך זיכוי על תרומה בתלוש, לא לספור אותה שוב.`
+    : 'תרומה מזכה רק למוסד עם אישור לפי סעיף 46, ורק עם קבלה.';
+}
 const DONATION_CAP_SHARE = 0.30;
 
 export function bracketTax(income, year) {
@@ -185,7 +197,7 @@ export function estimateRefund(p) {
   if (rd > 0 && !RESERVE_YEARS.includes(year) && year < RESERVE_PERMANENT_FROM) warnings.push(`נקודות זיכוי על מילואים כלוחם קיימות רק בשנות המס 2026–2027 (לפי ימי השירות בשנה שלפני). ב-${year} הן לא נספרו.`);
   else if (rd > 0 && rd < 30) warnings.push(`פחות מ-30 ימי מילואים כלוחם ב-${year - 1} לא מזכים בנקודות ב-${year}.`);
   else if (rd >= 30) warnings.push(`נקודות המילואים נספרו לפי הטבלה בחוק (סעיף 39ב, הוראת שעה ל-2026–2027) ובחוזר רשות המסים למעסיקים מ-16.12.2025. הנקודות ניתנות רק לפי אישור מצה"ל על ימי שירות כלוחם ב-${year - 1} ("אישור על שירות מילואים לעניין סעיף 39ב"). את האישור מבקשים ממוקד המילואים (1111, שלוחה 4, לפי כל-זכות). אם לא נתת אותו למעסיק בטופס 101, מבקשים את הנקודות בבקשת החזר (טופס 135) אחרי סוף השנה (כל-זכות). בדוגמת האישור שבחוזר כתוב שמספר הימים "אינו סופי ועשוי להשתנות", אז כדאי לוודא שיש אישור מעודכן.`);
-  if (Number(p.donations) > 0) warnings.push('תרומה מזכה רק למוסד עם אישור לפי סעיף 46, ורק עם קבלה.');
+  if (Number(p.donations) > 0) warnings.push(donationNote(year));
   warnings.push('הערכה בלבד. לא כוללת זיכויים נוספים (הפקדה עצמאית לפנסיה, ילדים, יישוב מזכה, עולה חדש). לאמת בסימולטור של רשות המסים לפני הגשה.');
   return {
     year, income, withheld, grossTax: gross, creditPoints: cp, creditValue: credit,

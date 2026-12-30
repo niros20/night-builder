@@ -218,3 +218,16 @@ test('run 23: permanent reserve table from 2028', async () => {
   assert.equal(reserveMinDays(2027), 30);
   assert.equal(reserveMinDays(2028), 20);
 });
+
+test('run 25: donations from 2026 need no receipt (digital system), earlier years do', async () => {
+  const { donationNote } = await import('../refund.js');
+  const { docsFor135 } = await import('../filing.js');
+  assert.ok(donationNote(2026).includes('תרומות ישראל'));
+  assert.ok(donationNote(2026).includes('בתלוש'));
+  assert.ok(donationNote(2025).includes('קבלה'));
+  assert.ok(!donationNote(2025).includes('תרומות ישראל'));
+  assert.ok(docsFor135({ donations: 500, year: 2026 }).some(d => d.includes('האזור האישי')));
+  assert.ok(docsFor135({ donations: 500, year: 2025 }).includes('קבלות על תרומות'));
+  const r = estimateRefund({ year: 2026, taxableIncome: 60000, taxWithheld: 3000, donations: 1000 });
+  assert.ok(r.warnings.some(w => w.includes('תרומות ישראל')));
+});

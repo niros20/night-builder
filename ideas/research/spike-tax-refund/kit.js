@@ -247,7 +247,7 @@ export function buildResult(input) {
         if (refundSource.includes('ni')) todo.push(`להוריד מביטוח לאומי את "אישור שנתי למס הכנסה" על תגמול המילואים של ${year}: באזור האישי (ps.btl.gov.il) → מילואים → אישורים → אישור שנתי למס הכנסה → שנת ${year}. לפי אתרים של יועצי מס כתוב בו כמה שולם וכמה מס נוכה (לא ראינו אישור אמיתי; אתר אחד אומר שבמילואים מצרפים את אישור התשלום). אפשר גם להזמין בדואר או בטלפון 6050*. אם עבדת גם אצל מעסיק באותה שנה, צריך גם את טופס 106 שלו.`);
         todo.push('להגיש בקשה להחזר (טופס 135) באתר רשות המסים. זה חינם ואפשר לבד; לא צריך לשלם לחברה על זה.');
         links.add('form135');
-        docs = docsFor135({ soldier: p.soldier, degree: p.degree, reserveDays, donations: refundInput.donations });
+        docs = docsFor135({ soldier: p.soldier, degree: p.degree, reserveDays, donations: refundInput.donations, year });
         if (refundSource.includes('ni')) docs = [...(refundSource === 'ni' ? docs.filter(d => !d.includes('106')) : docs), 'אישור שנתי למס הכנסה מביטוח לאומי על תגמול המילואים (כמה שולם וכמה מס נוכה)'];
         know.push('טופס 135 הוא בקשה להחזר, לא דוח שנתי: הוא למי שלא חייב בדוח. מי שהייתה לו גם הכנסה מעסק או מחו"ל צריך טופס אחר (1301).');
       }

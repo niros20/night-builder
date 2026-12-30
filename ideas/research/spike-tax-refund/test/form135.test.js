@@ -26,3 +26,9 @@ test('run 21: reserve certificate listed only from 30 days', async () => {
   assert.ok(attachments({ reserveDays: 45 }).some(a => a.includes('מילואים')));
   assert.ok(!attachments({ reserveDays: 10 }).some(a => a.includes('מילואים')));
 });
+
+test('run 25: attachments say no donation receipts from 2026', async () => {
+  const { attachments } = await import('../form135.js');
+  assert.ok(attachments({ donations: 500, year: 2026 }).some(a => a.includes('תרומות ישראל')));
+  assert.ok(attachments({ donations: 500, year: 2025 }).includes('קבלות על תרומות (בהגשה ידנית)'));
+});
