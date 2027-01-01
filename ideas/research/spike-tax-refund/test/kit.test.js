@@ -244,3 +244,10 @@ test('NI-only path names the NI annual certificate and where to get it', () => {
   assert.ok(r.todo.some(t => t.includes('אישור שנתי למס הכנסה') && t.includes('ps.btl.gov.il')));
   assert.ok(r.docs.some(d => d.includes('אישור שנתי למס הכנסה')));
 });
+
+import { recentYearOptions } from '../kit.js';
+test('recentYearOptions: NI/student pickers follow the date (2026 -> 2025 default, 2027 -> 2026 default)', () => {
+  assert.deepEqual(recentYearOptions('2026-12-29', 3), { years: [2026, 2025, 2024, 2023], selected: 2025 });
+  assert.deepEqual(recentYearOptions('2027-01-01', 3), { years: [2027, 2026, 2025, 2024], selected: 2026 });
+  assert.deepEqual(recentYearOptions('2027-01-01', 2), { years: [2027, 2026, 2025], selected: 2026 });
+});

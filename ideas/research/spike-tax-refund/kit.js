@@ -52,6 +52,16 @@ export function yearOptions(today) {
   return { years, selected };
 }
 
+// Short year pickers (reserve pay from National Insurance, student work):
+// this year + `back` years before it, default last year. Follows the date.
+export function recentYearOptions(today, back) {
+  const current = openYears(today).current;
+  const years = [];
+  for (let y = current; y >= current - back; y--) if (CALC_YEARS.includes(y)) years.push(y);
+  const selected = years.includes(current - 1) ? current - 1 : years[0];
+  return { years, selected };
+}
+
 // Dev/test only: a page may be opened with ?today=YYYY-MM-DD to see how it
 // behaves on another date. Anything else falls back to the real date.
 export function pickToday(search, realIso) {
